@@ -1,0 +1,6 @@
+# Ambiente virtual do Python (recriar com: python -m venv .venv  e  pip install -r requirements.txt)
+.venv/
+
+# Arquivos temporários que o Python gera ao rodar os scripts
+__pycache__/
+*.pyc
