@@ -11,7 +11,7 @@ Decisões de tratamento: docs/preprocessamento_integracao.md.
 import pandas as pd
 
 import config
-from config import CIDADES
+from config import CIDADES, CIDADES_POR_IBGE
 
 NAN = float("nan")
 MESES = [f"kwh_{mes:02d}" for mes in range(1, 13)]
@@ -43,6 +43,13 @@ JANELA_TENDENCIA = (
 )
 MAX_LACUNA_ENERGIA = 2  # meses seguidos sem dado que podem ser interpolados
 MAX_LACUNA_CLIMA = 1
+# Um ano de uma cidade é válido se o consumo anual e as UCs residenciais ficam nesta faixa em relação
+# à mediana dos anos da própria cidade; fora dela, o arquivo da BDGD daquele ano está incompleto.
+FAIXA_ANO_VALIDO = (0.5, 2.0)
+# Uma queda só é tratada como erro de medição/faturamento se, além de sair do IQR, deixar o mês abaixo
+# desta fração do normal da época (mediana móvel). Quedas menores (inverno, pandemia em 2020, parada
+# de uma indústria) são variação real e são mantidas.
+QUEDA_MINIMA_ERRO = 0.5
 
 
 # =============================================================================
@@ -143,10 +150,40 @@ def energia_por_mes(df):
     return mensal
 
 
+def invalidar_anos_incompletos(mensal, rel):
+    """Anula os 12 meses de uma cidade-ano cujo consumo anual ou nº de UCs residenciais foge da faixa
+    FAIXA_ANO_VALIDO em relação à mediana dos anos da própria cidade (arquivo da BDGD incompleto)."""
+    ano = mensal["ano_mes"].str[:4]
+    anual = (
+        mensal.assign(ano=ano, kwh=mensal[COLUNAS_CLASSES].sum(axis=1))
+        .groupby(["cod_ibge", "ano"])
+        .agg(kwh=("kwh", "sum"), ucs=("ucs_residenciais", "max"))
+    )
+    mediana = anual.groupby(level="cod_ibge").transform("median")
+    minimo, maximo = FAIXA_ANO_VALIDO
+    razao = anual / mediana
+    invalido = ((razao < minimo) | (razao > maximo)).any(axis=1)
+    invalidos = set(invalido[invalido].index)
+    nomes = sorted(f"{CIDADES_POR_IBGE[cod].nome} {a}" for cod, a in invalidos)
+    rel.registrar(
+        "energia",
+        "anos incompletos na fonte",
+        f"cidade-ano anulados (consumo ou UCs fora de {minimo:.0%}–{maximo:.0%} da mediana da cidade)",
+        f"{len(nomes)}: {', '.join(nomes)}" if nomes else 0,
+    )
+    anular = [
+        (cod, a) in invalidos for cod, a in zip(mensal["cod_ibge"], ano, strict=True)
+    ]
+    mensal = mensal.copy()
+    mensal.loc[anular, [*COLUNAS_CLASSES, "ucs_residenciais"]] = NAN
+    return mensal
+
+
 def tratar_energia(mensal, rel):
-    """Grade completa, nulos mascarados, outliers e lacunas curtas, cidade a cidade."""
+    """Grade completa, anos incompletos, nulos mascarados, outliers e lacunas curtas, cidade a cidade."""
     inicio, fim = config.PERIODO_ANALISE
     mensal = mensal[(mensal["ano_mes"] >= inicio) & (mensal["ano_mes"] <= fim)]
+    mensal = invalidar_anos_incompletos(mensal, rel)
     mensal = grade_completa(mensal, ["cod_ibge"], inicio, fim)
     mensal = mensal.sort_values(["cod_ibge", "ano_mes"]).reset_index(drop=True)
     sem_arquivo = mensal[COLUNAS_CLASSES].isna().all(axis=1)
@@ -176,7 +213,9 @@ def tratar_energia(mensal, rel):
             if len(valores) < 12:
                 continue
             minimo, maximo = limites_iqr(valores)
-            baixo = razao.loc[indices] < minimo
+            baixo = (razao.loc[indices] < minimo) & (
+                razao.loc[indices] < QUEDA_MINIMA_ERRO
+            )
             alto = razao.loc[indices] > maximo
             baixos += int(baixo.sum())
             # queda fora do padrão = erro de medição/faturamento: vira ausente para ser interpolado
@@ -187,7 +226,7 @@ def tratar_energia(mensal, rel):
     rel.registrar(
         "energia",
         "outliers (IQR sobre a razão à mediana móvel)",
-        "valores baixos tratados como erro e convertidos em ausentes",
+        f"quedas abaixo do IQR e de {QUEDA_MINIMA_ERRO:.0%} do normal tratadas como erro (viram ausentes)",
         baixos,
     )
     rel.registrar(
