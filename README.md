@@ -1,2 +1,122 @@
 # CRD_Projeto-Unidade3
-UFRN - BTI - Coleta e Raspagem de Dados - Python
+
+UFRN — BTI — IMD1152 Coleta e Raspagem de Dados — Projeto da 3ª unidade.
+
+## Problema
+
+Como a variação da temperatura se relaciona com o consumo de energia elétrica, especialmente o residencial, puxado pela refrigeração e climatização nos meses quentes?
+
+O projeto monta um pipeline que **coleta, trata e integra** o consumo mensal de energia por classe e o clima mensal das mesmas cidades (a capital e uma cidade do interior de cada UF), de 2016 a 2025. O resultado é uma base pronta para a análise exploratória.
+
+## Equipe e divisão de tarefas
+
+| Integrante | Responsabilidade | Onde está |
+| --- | --- | --- |
+| Yago | coleta de energia (BDGD/ANEEL) | `src/1_coletar_bdgd.py`, `src/bdgd.py` |
+| Felipe | coleta de clima (API Open-Meteo) | `src/2_coletar_clima.py` |
+| Vinícius | pré-processamento e integração | `src/3_preprocessar.py`, `src/4_integrar.py`, `notebooks/` |
+| Mariana | resultados e slides | — |
+| Lucas | validação e documentação | — |
+
+## Fontes e métodos de coleta
+
+| Fonte | Método | Granularidade | Documentação |
+| --- | --- | --- | --- |
+| ANEEL — BDGD (Base de Dados Geográfica da Distribuidora) | API REST do catálogo ArcGIS + download e leitura de arquivos geográficos (`.gdb`) | unidade consumidora → somada por município, classe e mês | [docs/coleta_energia_bdgd.md](docs/coleta_energia_bdgd.md) |
+| Open-Meteo — Historical Weather API | API REST (JSON) | diário por coordenada → mensal | [docs/coleta_clima.md](docs/coleta_clima.md) |
+
+As 54 cidades (com coordenadas, código IBGE e distribuidora de energia) estão definidas num só lugar, `src/config.py` (`CIDADES`), e as duas coletas usam essa mesma lista.
+
+## Estrutura
+
+```text
+├── src/
+│   ├── config.py            # caminhos, períodos, cidades, formato dos CSV, utilitários
+│   ├── bdgd.py              # biblioteca da BDGD (catálogo, download, extração)
+│   ├── 1_coletar_bdgd.py    # passo 1: energia
+│   ├── 2_coletar_clima.py   # passo 2: clima
+│   ├── 3_preprocessar.py    # passo 3: limpeza
+│   └── 4_integrar.py        # passo 4: integração
+├── data/
+│   ├── raw/bdgd/            # zips temporários e catálogo (fora do git)
+│   ├── raw/clima/           # clima diário por UF
+│   ├── interim/             # saídas dos passos 1–3 (bdgd_parciais/ é cache, fora do git)
+│   └── processed/           # dataset final
+├── notebooks/preprocessamento_integracao.ipynb   # demonstração dos passos 3–4
+├── reports/                 # relatório de qualidade e figuras
+└── docs/                    # documentação de cada etapa e dicionário de dados
+```
+
+## Ambiente
+
+O projeto usa Python **3.14** (`.python-version`) e um ambiente virtual local criado com [uv](https://docs.astral.sh/uv/):
+
+```bash
+uv venv                              # cria .venv com a versão do .python-version
+uv pip sync requirements.txt         # instala exatamente as versões travadas
+```
+
+As dependências diretas ficam em `requirements.in`. Depois de alterá-las, gere o lock de novo com `uv pip compile requirements.in -o requirements.txt`. Sem uv: `python -m venv .venv` e `.venv/bin/pip install -r requirements.txt` (no Windows, `.venv\Scripts\pip`).
+
+## Como executar
+
+Na raiz do repositório:
+
+```bash
+.venv/bin/python src/1_coletar_bdgd.py --listar   # mostra o plano e o volume, sem baixar nada
+.venv/bin/python src/1_coletar_bdgd.py            # passo 1: energia (demorado, ver abaixo)
+.venv/bin/python src/2_coletar_clima.py           # passo 2: clima
+.venv/bin/python src/3_preprocessar.py            # passo 3: limpeza
+.venv/bin/python src/4_integrar.py                # passo 4: integração
+```
+
+### Sobre o passo 1
+
+- São **286 arquivos e ~224 GB de download** (30 distribuidoras × 2016–2025). Cada arquivo é baixado, tem o consumo das cidades extraído e é **apagado em seguida**, então o disco nunca guarda mais que um arquivo (pico de ~4,2 GB). A ~3 MB/s, a coleta completa leva cerca de 20 horas.
+- Os anos vão do **mais recente para o mais antigo**. Se a coleta for interrompida, basta rodar de novo: o download continua de onde parou e os arquivos já processados são pulados (cache em `data/interim/bdgd_parciais/`).
+- Opções:
+  - `--ano 2024` ou `--ano 2022-2025`;
+  - `--ufs "RN, PB"`;
+  - `--so-unificar`: junta o que já foi processado, sem internet;
+  - `--reprocessar` e `--manter-zips`.
+- Os dados de energia já processados (`data/interim/consumo_bdgd_cidades.csv`) estão versionados, então quem só precisa dos passos 3–4 não precisa baixar nada.
+
+### Sobre o passo 2
+
+O clima diário já está em `data/raw/clima/`, e o passo 2 só consulta a API para UFs que ainda não têm arquivo. Use `--recoletar` para forçar a coleta.
+
+## Saídas
+
+| Arquivo | Conteúdo |
+| --- | --- |
+| `data/interim/consumo_bdgd_cidades.csv` | energia por ano × cidade × tensão × subclasse, com os meses em colunas |
+| `data/interim/bdgd_arquivos_usados.csv` | versão, id e link de cada arquivo da BDGD usado (rastreabilidade) |
+| `data/interim/clima_mensal.csv` | clima por cidade × mês (com `n_dias`) |
+| `data/interim/energia_mensal_tratada.csv`, `clima_mensal_tratado.csv` | bases limpas (passo 3) |
+| `data/processed/energia_clima_cidade_mensal.csv` | **dataset final integrado**, ver [docs/dicionario_dados.md](docs/dicionario_dados.md) |
+| `reports/qualidade_dados.csv` | contagens de cada etapa de limpeza e integração |
+| `reports/figuras/` | gráficos do notebook |
+
+As decisões de limpeza estão em [docs/preprocessamento_integracao.md](docs/preprocessamento_integracao.md).
+
+## Decisões do projeto
+
+- **Por cidade, não por estado.** O clima é medido por coordenada, então a energia também é municipal. A EPE (consumo mensal por UF) foi avaliada e **descartada**: só existe por estado e não casaria com o clima das cidades.
+- **Planaltina (DF)** tem clima, mas não tem consumo próprio: é uma região administrativa, e todo o DF tem um único código IBGE (o de Brasília). Ela fica fora do dataset final.
+- **Período 2016–2025:** o clima começa em 2016 e a BDGD termina em 2025. Alguns estados começam mais tarde (ver `docs/coleta_energia_bdgd.md`).
+- **Reprodutibilidade:**
+  - anos e período fixos em `config.py`;
+  - manifesto das versões da BDGD;
+  - dependências travadas (`requirements.txt`);
+  - caminhos relativos ao repositório.
+
+## Ética e boas práticas de coleta
+
+- Só **dados abertos** e públicos: ANEEL (portal de dados abertos) e Open-Meteo (CC BY 4.0).
+- **Sem dados pessoais (LGPD):** a BDGD é lida em memória e somada por município e classe, e nenhuma unidade consumidora individual é gravada.
+- **Respeito aos serviços:**
+  - identificação por User-Agent;
+  - pausas entre requisições (0,5 s na ANEEL, 1,5 s no Open-Meteo);
+  - tratamento do limite de requisições (HTTP 429) e novas tentativas com espera crescente;
+  - downloads retomáveis, para não baixar de novo o que já veio;
+  - não há raspagem de páginas HTML, só APIs e arquivos publicados para download.
