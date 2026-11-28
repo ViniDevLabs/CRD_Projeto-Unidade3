@@ -8,6 +8,8 @@ Como a variação da temperatura se relaciona com o consumo de energia elétrica
 
 O projeto monta um pipeline que **coleta, trata e integra** o consumo mensal de energia por classe e o clima mensal das mesmas cidades (a capital e uma cidade do interior de cada UF), de 2016 a 2025. O resultado é uma base pronta para a análise exploratória.
 
+Primeira vez aqui? Comece pelo guia [docs/visao_geral.md](docs/visao_geral.md), que explica todo o processo sem exigir conhecimento prévio.
+
 ## Equipe e divisão de tarefas
 
 | Integrante | Responsabilidade | Onde está |
