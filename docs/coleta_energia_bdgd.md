@@ -32,6 +32,7 @@ Os arquivos são publicados no portal de dados abertos da ANEEL, <https://dadosa
 9. **Unificação.**
    - Os parciais viram `data/interim/consumo_bdgd_cidades.csv`, e as versões usadas ficam registradas no manifesto `bdgd_arquivos_usados.csv`.
    - Se houver duas versões da mesma distribuidora no mesmo ano, só a mais recente entra, para não somar duas vezes.
+   - O consumo de cada cidade só é aceito das distribuidoras que a atendem (`config.CIDADES`). Às vezes, o arquivo de uma distribuidora traz algumas UCs cadastradas com o código de uma cidade de outro estado: por exemplo, o arquivo da Amazonas Energia de 2025 tem 11.298 kWh no código de Cruzeiro do Sul (AC). Essas linhas são descartadas, com aviso, para não inflar o consumo nem a contagem de UCs da cidade.
    - No final aparece a **cobertura** de cada cidade (anos com dado) e dois tipos de alerta: cidade ausente num arquivo processado e cidade com mais de uma distribuidora no mesmo ano.
 
 ## Tabelas e colunas lidas

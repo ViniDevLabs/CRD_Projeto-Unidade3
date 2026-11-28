@@ -481,6 +481,38 @@ def parciais_mais_recentes(pasta_parciais):
     ]
 
 
+def descartar_distribuidora_inesperada(df: pd.DataFrame) -> pd.DataFrame:
+    """Mantém o consumo de cada cidade só das distribuidoras que a atendem (config.CIDADES).
+
+    Arquivos de outras distribuidoras às vezes trazem algumas UCs cadastradas com o código de uma
+    cidade do projeto (ex.: o arquivo da Amazonas Energia com o código de Cruzeiro do Sul-AC, sem
+    consumo); somá-las inflaria a contagem de UCs da cidade.
+    """
+    esperada = [
+        cod_distribuidora in CIDADES_POR_IBGE[cod_ibge].distribuidoras
+        for cod_ibge, cod_distribuidora in zip(
+            df["cod_ibge"], df["cod_distribuidora"], strict=True
+        )
+    ]
+    inesperadas = df[[not ok for ok in esperada]]
+    if not inesperadas.empty:
+        resumo = (
+            inesperadas.groupby(["cod_ibge", "cod_distribuidora", "ano"])["kwh_ano"]
+            .sum()
+            .reset_index()
+        )
+        print(
+            "   aviso: consumo descartado por vir de distribuidora que não atende a cidade:"
+        )
+        for linha in resumo.itertuples(index=False):
+            nome = CIDADES_POR_IBGE[str(linha.cod_ibge)].nome
+            print(
+                f"      {nome}: distribuidora {linha.cod_distribuidora}, {linha.ano}, "
+                f"{br(linha.kwh_ano)} kWh"
+            )
+    return df[esperada].copy()
+
+
 def montar_unificado(pasta_parciais):
     """Junta os parciais em uma tabela só, com classe, nome da cidade e UF."""
     arquivos = parciais_mais_recentes(pasta_parciais)
@@ -496,12 +528,15 @@ def montar_unificado(pasta_parciais):
         for arquivo in arquivos
     ]
     df = pd.concat(tabelas, ignore_index=True)
-    df = df[df["cod_ibge"].isin(CIDADES_POR_IBGE.keys())].copy()
+    df = df[df["cod_ibge"].isin(list(CIDADES_POR_IBGE))]
+    df = descartar_distribuidora_inesperada(df)
 
     df["clas_sub"] = df["clas_sub"].fillna("")
     df["classe"] = df["clas_sub"].map(classe_consumo)
-    df["cidade"] = df["cod_ibge"].map(lambda cod: CIDADES_POR_IBGE[cod].nome)
-    df["uf"] = df["cod_ibge"].map(lambda cod: CIDADES_POR_IBGE[cod].uf)
+    df["cidade"] = df["cod_ibge"].map(
+        {cod: c.nome for cod, c in CIDADES_POR_IBGE.items()}
+    )
+    df["uf"] = df["cod_ibge"].map({cod: c.uf for cod, c in CIDADES_POR_IBGE.items()})
     df[MESES + ["kwh_ano"]] = df[MESES + ["kwh_ano"]].round(3)
     ordem = ["ano", "uf", "cidade", "nivel_tensao", "clas_sub", "cod_distribuidora"]
     return df[COLUNAS_SAIDA].sort_values(ordem).reset_index(drop=True)
