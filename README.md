@@ -20,12 +20,33 @@ O projeto monta um pipeline que **coleta, trata e integra** o consumo mensal de 
 
 ## Fontes e métodos de coleta
 
-| Fonte | Método | Granularidade | Documentação |
-| --- | --- | --- | --- |
-| ANEEL — BDGD (Base de Dados Geográfica da Distribuidora) | API REST do catálogo ArcGIS + download e leitura de arquivos geográficos (`.gdb`) | unidade consumidora → somada por município, classe e mês | [docs/coleta_energia_bdgd.md](docs/coleta_energia_bdgd.md) |
-| Open-Meteo — Historical Weather API | API REST (JSON) | diário por coordenada → mensal | [docs/coleta_clima.md](docs/coleta_clima.md) |
+O projeto usa **dois métodos distintos de coleta**, um para cada fonte:
+
+| Método | Fonte | Como o dado chega | Formato de origem | Documentação |
+| --- | --- | --- | --- | --- |
+| **1. Download e leitura de arquivos de dados abertos** | ANEEL: BDGD (Base de Dados Geográfica da Distribuidora), dados de 2016 a 2025 | o arquivo de cada distribuidora e ano é baixado do portal de dados abertos e lido com GDAL/pyogrio, só nas colunas e cidades de interesse | `.gdb` (*File Geodatabase*, binário geoespacial) compactado em `.zip`, de 0,1 a 4,2 GB por arquivo | [docs/coleta_energia_bdgd.md](docs/coleta_energia_bdgd.md) |
+| **2. Consumo de API REST** | Open-Meteo: Historical Weather API, dados de 2016 a 2026 | requisição HTTP `GET` com parâmetros (coordenadas, período, variáveis) | JSON | [docs/coleta_clima.md](docs/coleta_clima.md) |
+
+No método 1, o script também consulta a API de busca do portal (catálogo ArcGIS, em JSON), mas **só para localizar** os arquivos e escolher a versão mais recente. O dado de consumo vem do **arquivo baixado**, não da API.
 
 As 54 cidades (com coordenadas, código IBGE e distribuidora de energia) estão definidas num só lugar, `src/config.py` (`CIDADES`), e as duas coletas usam essa mesma lista.
+
+### Formatos dos arquivos salvos
+
+Todos os CSVs usam `,` como separador e `.` como decimal, com codificação UTF-8.
+
+| Etapa | Arquivo | Formato | No git? |
+| --- | --- | --- | --- |
+| Energia: download | `data/raw/bdgd/<arquivo>.gdb.zip` (e `.part` durante o download) | zip com File Geodatabase | não (temporário, apagado após a extração) |
+| Energia: catálogo | `data/raw/bdgd/catalogo_bdgd_aneel.csv` | CSV (convertido do JSON da API) | não |
+| Energia: log da coleta | `data/raw/bdgd/coleta.log` | texto | não |
+| Energia: extração por arquivo | `data/interim/bdgd_parciais/<arquivo>.csv` | CSV (cache para retomar a coleta) | não |
+| Energia: extração unificada | `data/interim/consumo_bdgd_cidades.csv` e `bdgd_arquivos_usados.csv` | CSV | sim |
+| Clima: coleta | `data/raw/clima/clima_<UF>.csv` | CSV diário (convertido do JSON da API) | sim |
+| Clima: agregação mensal | `data/interim/clima_mensal.csv` | CSV | sim |
+| Pré-processamento | `data/interim/energia_mensal_tratada.csv` e `clima_mensal_tratado.csv` | CSV | sim |
+| Integração | `data/processed/energia_clima_cidade_mensal.csv` | CSV | sim |
+| Relatórios | `reports/qualidade_dados.csv` e `reports/figuras/*.png` | CSV e PNG | sim |
 
 ## Estrutura
 
