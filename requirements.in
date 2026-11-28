@@ -1,0 +1,9 @@
+# Dependências diretas do projeto (versões fixadas).
+# O requirements.txt (todas as dependências, inclusive as indiretas) é gerado a partir deste arquivo com:
+#   uv pip compile requirements.in -o requirements.txt
+requests==2.34.2   # APIs (ANEEL/ArcGIS e Open-Meteo) e downloads
+pandas==3.1.1      # tabelas e CSV
+pyogrio==0.13.0    # leitura dos arquivos .gdb da BDGD
+matplotlib         # gráficos do notebook de demonstração
+ipykernel          # executar o notebook no venv
+nbconvert          # executar o notebook pela linha de comando

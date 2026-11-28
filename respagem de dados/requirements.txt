@@ -1,6 +1,0 @@
-# Bibliotecas usadas por 1_baixar_bdgd.py e 2_unificar_bdgd.py
-# Para instalar (com a venv ativada):  pip install -r requirements.txt
-requests==2.34.2   # downloads e consultas aos sites da ANEEL e do IBGE
-pandas==3.1.1      # tabelas (DataFrame), leitura/gravação de CSV e somas por grupo
-pyogrio==0.13.0    # leitura dos arquivos .gdb da BDGD
-openpyxl==3.1.5    # gravação do Excel (comparativo_capitais.xlsx)

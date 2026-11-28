@@ -1,6 +1,27 @@
-# Ambiente virtual do Python (recriar com: python -m venv .venv  e  pip install -r requirements.txt)
+# Ambiente virtual (recriar com: uv venv && uv pip sync requirements.txt)
 .venv/
 
-# Arquivos temporários que o Python gera ao rodar os scripts
+# Arquivos gerados pelo Python e pelo Jupyter
 __pycache__/
-*.pyc
+*.py[cod]
+.ipynb_checkpoints/
+.ruff_cache/
+
+# Dados brutos grandes e caches regeneráveis pelo pipeline
+# (os CSVs pequenos de data/interim e data/processed SÃO versionados)
+data/raw/bdgd/
+data/interim/bdgd_parciais/
+*.gdb.zip
+*.part
+*.tmp
+*.extraido/
+
+# Segredos e configurações locais
+.env
+.env.*
+
+# Editores e sistema operacional
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
