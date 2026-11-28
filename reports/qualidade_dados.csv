@@ -1,0 +1,31 @@
+﻿base,etapa,metrica,valor
+energia,entrada,linhas lidas (ano × distribuidora × cidade × tensão × subclasse),17852
+energia,duplicatas,linhas duplicadas removidas,0
+energia,duplicatas,"chaves repetidas (ano, distribuidora, cidade, tensão, subclasse)",0
+energia,duplicatas,cidade-ano com mais de uma distribuidora (somadas),0
+energia,anos incompletos na fonte,cidade-ano anulados (consumo ou UCs fora de 50%–200% da mediana da cidade),"7: Manaus 2019, Mossoró 2022, Natal 2022, Parnaíba 2018, São Paulo 2020, Teresina 2017, Teresina 2018"
+energia,grade,cidade-mês sem arquivo da BDGD (ano não publicado ou não coletado),480
+energia,nulos mascarados,valores <= 0 convertidos em ausentes,8
+energia,outliers (IQR sobre a razão à mediana móvel),quedas abaixo do IQR e de 50% do normal tratadas como erro (viram ausentes),40
+energia,outliers (IQR sobre a razão à mediana móvel),cidade-mês com pico alto marcado (residencial/comercial),97
+energia,imputação,cidade-mês interpolados (lacunas de até 2 meses),22
+energia,resultado,cidade-mês com consumo total disponível,5236
+energia,resultado,cidade-mês ainda sem consumo,488
+clima,entrada,linhas lidas (cidade × mês),7074
+clima,duplicatas,"chaves repetidas (uf, cidade, mês) removidas",0
+clima,meses incompletos,cidade-mês removidos (n_dias < dias do mês),54
+clima,período,cidade-mês fora de 2017-01 a 2025-12 removidos,1188
+clima,limites físicos,valores fora dos limites convertidos em ausentes,0
+clima,ausentes,valores ausentes antes da imputação,0
+clima,imputação,cidade-mês interpolados,0
+clima,outliers (IQR por cidade e mês do calendário),cidade-mês com temperatura extrema marcados,272
+integração,cidades sem município próprio,cidade-mês de clima sem energia possível (Planaltina),108
+integração,chaves,linhas de energia com chave válida e única,5724
+integração,chaves,linhas de clima com chave válida e única,5724
+integração,diagnóstico (outer),cidade-mês nas duas bases,5724
+integração,diagnóstico (outer),cidade-mês só na energia,0
+integração,diagnóstico (outer),cidade-mês só no clima,0
+integração,linhas incompletas,cidade-mês sem consumo total ou sem temperatura removidos,488
+integração,resultado,linhas do dataset final,5236
+integração,resultado,cidades no dataset final,53
+integração,resultado,período,2017-01 a 2025-12
