@@ -1,6 +1,6 @@
 # Dicionário de dados — `data/processed/energia_clima_cidade_mensal.csv`
 
-Cada linha é uma **cidade × mês** com clima e consumo de energia disponíveis, entre 2016-01 e 2025-12. O CSV usa `,` como separador e `.` como decimal, com codificação UTF-8 (com BOM). A chave única é (`cod_ibge`, `ano_mes`).
+Cada linha é uma **cidade × mês** com clima e consumo de energia disponíveis, entre 2017-01 e 2025-12. O CSV usa `,` como separador e `.` como decimal, com codificação UTF-8 (com BOM). A chave única é (`cod_ibge`, `ano_mes`).
 
 | Coluna | Tipo | Unidade | Descrição | Fonte |
 | --- | --- | --- | --- | --- |
@@ -32,5 +32,5 @@ Cada linha é uma **cidade × mês** com clima e consumo de energia disponíveis
 Observações:
 
 - O consumo de **Brasília** representa todo o DF, que é um único município. **Planaltina** não aparece, porque não tem consumo próprio.
-- Há cidades sem alguns anos, porque a BDGD não foi publicada: AC, AM, RO e RR antes de 2019, AP antes de 2022, MG em 2019 e AL em 2017–2018. A lista completa está em `docs/coleta_energia_bdgd.md`.
+- Há cidades sem alguns anos, porque a BDGD não foi publicada (AC, AM, RO e RR antes de 2019, AP antes de 2022, MG em 2019 e AL em 2017–2018) ou porque o arquivo do ano veio incompleto da fonte e foi anulado (Manaus 2019, São Paulo 2020, Natal e Mossoró 2022, Teresina 2017 e 2018, Parnaíba 2018). A lista completa está em `docs/coleta_energia_bdgd.md`.
 - O mês de consumo segue o ciclo de faturamento da distribuidora, que não coincide exatamente com o mês civil do clima.

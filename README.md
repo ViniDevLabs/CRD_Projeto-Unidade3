@@ -1,33 +1,33 @@
-# CRD_Projeto-Unidade3
+# Consumo de energia elétrica relacionado com dados meteorológicos
 
-UFRN — BTI — IMD1152 Coleta e Raspagem de Dados — Projeto da 3ª unidade.
+UFRN - BTI - IMD1152 Coleta e Raspagem de Dados - Projeto da 3ª unidade.
 
 ## Problema
 
 Como a variação da temperatura se relaciona com o consumo de energia elétrica, especialmente o residencial, puxado pela refrigeração e climatização nos meses quentes?
 
-O projeto monta um pipeline que **coleta, trata e integra** o consumo mensal de energia por classe e o clima mensal das mesmas cidades (a capital e uma cidade do interior de cada UF), de 2016 a 2025. O resultado é uma base pronta para a análise exploratória.
+O projeto monta um pipeline que **coleta, trata e integra** o consumo mensal de energia por classe e o clima mensal das mesmas cidades (a capital e uma cidade do interior de cada UF), de 2017 a 2025. O resultado é uma base pronta para a análise exploratória.
 
 Primeira vez aqui? Comece pelo guia [docs/visao_geral.md](docs/visao_geral.md), que explica todo o processo sem exigir conhecimento prévio.
 
 ## Equipe e divisão de tarefas
 
-| Integrante | Responsabilidade | Onde está |
-| --- | --- | --- |
-| Yago | coleta de energia (BDGD/ANEEL) | `src/1_coletar_bdgd.py`, `src/bdgd.py` |
-| Felipe | coleta de clima (API Open-Meteo) | `src/2_coletar_clima.py` |
-| Vinícius | pré-processamento e integração | `src/3_preprocessar.py`, `src/4_integrar.py`, `notebooks/` |
-| Mariana | resultados e slides | — |
-| Lucas | validação e documentação | — |
+| Integrante | Responsabilidade                 | Onde está                                                  |
+| ---------- | -------------------------------- | ---------------------------------------------------------- |
+| Yago       | coleta de energia (BDGD/ANEEL)   | `src/1_coletar_bdgd.py`, `src/bdgd.py`                     |
+| Felipe     | coleta de clima (API Open-Meteo) | `src/2_coletar_clima.py`                                   |
+| Vinícius   | pré-processamento e integração   | `src/3_preprocessar.py`, `src/4_integrar.py`, `notebooks/` |
+| Mariana    | resultados e slides              | —                                                          |
+| Lucas      | validação e documentação         | —                                                          |
 
 ## Fontes e métodos de coleta
 
 O projeto usa **dois métodos distintos de coleta**, um para cada fonte:
 
-| Método | Fonte | Como o dado chega | Formato de origem | Documentação |
-| --- | --- | --- | --- | --- |
-| **1. Download e leitura de arquivos de dados abertos** | ANEEL: BDGD (Base de Dados Geográfica da Distribuidora), dados de 2016 a 2025 | o arquivo de cada distribuidora e ano é baixado do portal de dados abertos e lido com GDAL/pyogrio, só nas colunas e cidades de interesse | `.gdb` (*File Geodatabase*, binário geoespacial) compactado em `.zip`, de 0,1 a 4,2 GB por arquivo | [docs/coleta_energia_bdgd.md](docs/coleta_energia_bdgd.md) |
-| **2. Consumo de API REST** | Open-Meteo: Historical Weather API, dados de 2016 a 2026 | requisição HTTP `GET` com parâmetros (coordenadas, período, variáveis) | JSON | [docs/coleta_clima.md](docs/coleta_clima.md) |
+| Método                                                 | Fonte                                                                         | Como o dado chega                                                                                                                         | Formato de origem                                                                                  | Documentação                                               |
+| ------------------------------------------------------ | ----------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| **1. Download e leitura de arquivos de dados abertos** | ANEEL: BDGD (Base de Dados Geográfica da Distribuidora), dados de 2017 a 2025 | o arquivo de cada distribuidora e ano é baixado do portal de dados abertos e lido com GDAL/pyogrio, só nas colunas e cidades de interesse | `.gdb` (_File Geodatabase_, binário geoespacial) compactado em `.zip`, de 0,1 a 4,2 GB por arquivo | [docs/coleta_energia_bdgd.md](docs/coleta_energia_bdgd.md) |
+| **2. Consumo de API REST**                             | Open-Meteo: Historical Weather API, dados de 2016 a 2026                      | requisição HTTP `GET` com parâmetros (coordenadas, período, variáveis)                                                                    | JSON                                                                                               | [docs/coleta_clima.md](docs/coleta_clima.md)               |
 
 No método 1, o script também consulta a API de busca do portal (catálogo ArcGIS, em JSON), mas **só para localizar** os arquivos e escolher a versão mais recente. O dado de consumo vem do **arquivo baixado**, não da API.
 
@@ -37,18 +37,18 @@ As 54 cidades (com coordenadas, código IBGE e distribuidora de energia) estão 
 
 Todos os CSVs usam `,` como separador e `.` como decimal, com codificação UTF-8.
 
-| Etapa | Arquivo | Formato | No git? |
-| --- | --- | --- | --- |
-| Energia: download | `data/raw/bdgd/<arquivo>.gdb.zip` (e `.part` durante o download) | zip com File Geodatabase | não (temporário, apagado após a extração) |
-| Energia: catálogo | `data/raw/bdgd/catalogo_bdgd_aneel.csv` | CSV (convertido do JSON da API) | não |
-| Energia: log da coleta | `data/raw/bdgd/coleta.log` | texto | não |
-| Energia: extração por arquivo | `data/interim/bdgd_parciais/<arquivo>.csv` | CSV (cache para retomar a coleta) | não |
-| Energia: extração unificada | `data/interim/consumo_bdgd_cidades.csv` e `bdgd_arquivos_usados.csv` | CSV | sim |
-| Clima: coleta | `data/raw/clima/clima_<UF>.csv` | CSV diário (convertido do JSON da API) | sim |
-| Clima: agregação mensal | `data/interim/clima_mensal.csv` | CSV | sim |
-| Pré-processamento | `data/interim/energia_mensal_tratada.csv` e `clima_mensal_tratado.csv` | CSV | sim |
-| Integração | `data/processed/energia_clima_cidade_mensal.csv` | CSV | sim |
-| Relatórios | `reports/qualidade_dados.csv` e `reports/figuras/*.png` | CSV e PNG | sim |
+| Etapa                         | Arquivo                                                                | Formato                                | No git?                                   |
+| ----------------------------- | ---------------------------------------------------------------------- | -------------------------------------- | ----------------------------------------- |
+| Energia: download             | `data/raw/bdgd/<arquivo>.gdb.zip` (e `.part` durante o download)       | zip com File Geodatabase               | não (temporário, apagado após a extração) |
+| Energia: catálogo             | `data/raw/bdgd/catalogo_bdgd_aneel.csv`                                | CSV (convertido do JSON da API)        | não                                       |
+| Energia: log da coleta        | `data/raw/bdgd/coleta.log`                                             | texto                                  | não                                       |
+| Energia: extração por arquivo | `data/interim/bdgd_parciais/<arquivo>.csv`                             | CSV (cache para retomar a coleta)      | não                                       |
+| Energia: extração unificada   | `data/interim/consumo_bdgd_cidades.csv` e `bdgd_arquivos_usados.csv`   | CSV                                    | sim                                       |
+| Clima: coleta                 | `data/raw/clima/clima_<UF>.csv`                                        | CSV diário (convertido do JSON da API) | sim                                       |
+| Clima: agregação mensal       | `data/interim/clima_mensal.csv`                                        | CSV                                    | sim                                       |
+| Pré-processamento             | `data/interim/energia_mensal_tratada.csv` e `clima_mensal_tratado.csv` | CSV                                    | sim                                       |
+| Integração                    | `data/processed/energia_clima_cidade_mensal.csv`                       | CSV                                    | sim                                       |
+| Relatórios                    | `reports/qualidade_dados.csv` e `reports/figuras/*.png`                | CSV e PNG                              | sim                                       |
 
 ## Estrutura
 
@@ -95,7 +95,8 @@ Na raiz do repositório:
 
 ### Sobre o passo 1
 
-- São **286 arquivos e ~224 GB de download** (30 distribuidoras × 2016–2025). Cada arquivo é baixado, tem o consumo das cidades extraído e é **apagado em seguida**, então o disco nunca guarda mais que um arquivo (pico de ~4,2 GB). A ~3 MB/s, a coleta completa leva cerca de 20 horas.
+- São **260 arquivos e ~214 GB de download** (31 distribuidoras × 2017–2025). Cada arquivo é baixado, tem o consumo das cidades extraído e é **apagado em seguida**, então o disco nunca guarda mais que um arquivo (pico de ~4,2 GB). Na coleta de 28/11/2026, a ~4 MB/s, levou cerca de 10 horas.
+- Cada arquivo é extraído **num processo Python separado**, com até 2 tentativas: numa coleta longa, a biblioteca que lê o `.gdb` (GDAL) chegou a corromper a memória e derrubar o processo. Agora uma falha dessas atinge só o arquivo da vez, que vai para a lista de erros no fim.
 - Os anos vão do **mais recente para o mais antigo**. Se a coleta for interrompida, basta rodar de novo: o download continua de onde parou e os arquivos já processados são pulados (cache em `data/interim/bdgd_parciais/`).
 - Opções:
   - `--ano 2024` ou `--ano 2022-2025`;
@@ -104,21 +105,40 @@ Na raiz do repositório:
   - `--reprocessar` e `--manter-zips`.
 - Os dados de energia já processados (`data/interim/consumo_bdgd_cidades.csv`) estão versionados, então quem só precisa dos passos 3–4 não precisa baixar nada.
 
+### Coleta longa e como rodar de novo
+
+Para a coleta completa (horas), rode dentro de uma sessão do `tmux`, que continua viva mesmo fechando o terminal, e impeça a suspensão do computador:
+
+```bash
+tmux new -s coleta
+systemd-inhibit --what=sleep:idle --why="Coleta da BDGD" .venv/bin/python src/1_coletar_bdgd.py 2>&1 | tee -a data/raw/bdgd/coleta.log
+```
+
+Para sair sem parar a coleta, use **Ctrl+B** e depois **D**; para voltar, `tmux attach -t coleta`. Ela terminou de verdade quando `src/1_coletar_bdgd.py --listar` mostra `A baixar: 0 arquivos`. No fim, a saída lista a **cobertura por cidade** e os arquivos com erro.
+
+Para refazer só uma parte, combine `--ufs`, `--ano` e `--reprocessar`. Por exemplo, para extrair de novo Santa Catarina em 2023 depois de uma correção no código:
+
+```bash
+.venv/bin/python src/1_coletar_bdgd.py --ufs SC --ano 2023 --reprocessar
+```
+
+Depois de qualquer mudança nos dados de energia, gere de novo as etapas seguintes: `src/3_preprocessar.py`, `src/4_integrar.py` e o notebook.
+
 ### Sobre o passo 2
 
 O clima diário já está em `data/raw/clima/`, e o passo 2 só consulta a API para UFs que ainda não têm arquivo. Use `--recoletar` para forçar a coleta.
 
 ## Saídas
 
-| Arquivo | Conteúdo |
-| --- | --- |
-| `data/interim/consumo_bdgd_cidades.csv` | energia por ano × cidade × tensão × subclasse, com os meses em colunas |
-| `data/interim/bdgd_arquivos_usados.csv` | versão, id e link de cada arquivo da BDGD usado (rastreabilidade) |
-| `data/interim/clima_mensal.csv` | clima por cidade × mês (com `n_dias`) |
-| `data/interim/energia_mensal_tratada.csv`, `clima_mensal_tratado.csv` | bases limpas (passo 3) |
-| `data/processed/energia_clima_cidade_mensal.csv` | **dataset final integrado**, ver [docs/dicionario_dados.md](docs/dicionario_dados.md) |
-| `reports/qualidade_dados.csv` | contagens de cada etapa de limpeza e integração |
-| `reports/figuras/` | gráficos do notebook |
+| Arquivo                                                               | Conteúdo                                                                              |
+| --------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| `data/interim/consumo_bdgd_cidades.csv`                               | energia por ano × cidade × tensão × subclasse, com os meses em colunas                |
+| `data/interim/bdgd_arquivos_usados.csv`                               | versão, id e link de cada arquivo da BDGD usado (rastreabilidade)                     |
+| `data/interim/clima_mensal.csv`                                       | clima por cidade × mês (com `n_dias`)                                                 |
+| `data/interim/energia_mensal_tratada.csv`, `clima_mensal_tratado.csv` | bases limpas (passo 3)                                                                |
+| `data/processed/energia_clima_cidade_mensal.csv`                      | **dataset final integrado**, ver [docs/dicionario_dados.md](docs/dicionario_dados.md) |
+| `reports/qualidade_dados.csv`                                         | contagens de cada etapa de limpeza e integração                                       |
+| `reports/figuras/`                                                    | gráficos do notebook                                                                  |
 
 As decisões de limpeza estão em [docs/preprocessamento_integracao.md](docs/preprocessamento_integracao.md).
 
@@ -126,7 +146,7 @@ As decisões de limpeza estão em [docs/preprocessamento_integracao.md](docs/pre
 
 - **Por cidade, não por estado.** O clima é medido por coordenada, então a energia também é municipal. A EPE (consumo mensal por UF) foi avaliada e **descartada**: só existe por estado e não casaria com o clima das cidades.
 - **Planaltina (DF)** tem clima, mas não tem consumo próprio: é uma região administrativa, e todo o DF tem um único código IBGE (o de Brasília). Ela fica fora do dataset final.
-- **Período 2016–2025:** o clima começa em 2016 e a BDGD termina em 2025. Alguns estados começam mais tarde (ver `docs/coleta_energia_bdgd.md`).
+- **Período 2017–2025:** a BDGD de 2016 usa um modelo antigo (M6), em que as unidades consumidoras **não informam o município**; recuperar 2016 exigiria um cruzamento geográfico de milhões de pontos, por isso o ano ficou de fora. A BDGD termina em 2025. Alguns estados começam mais tarde e alguns arquivos anuais vieram incompletos da fonte (ver `docs/coleta_energia_bdgd.md`).
 - **Reprodutibilidade:**
   - anos e período fixos em `config.py`;
   - manifesto das versões da BDGD;

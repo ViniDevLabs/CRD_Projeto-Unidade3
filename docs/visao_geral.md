@@ -77,9 +77,9 @@ Em cada uma, usamos só 3 colunas:
 3. **Baixa** o zip. Se a internet cair, a próxima tentativa continua do ponto em que parou, sem recomeçar do zero.
 4. **Lê** o `.gdb` direto de dentro do zip, só as 3 colunas, em blocos de 500 mil linhas para não estourar a memória, e **guarda só as linhas das nossas cidades**.
 5. **Soma** o consumo por cidade, tipo de cliente e mês. Nenhum cliente individual é gravado, o que atende à LGPD.
-6. **Apaga o zip** e passa ao próximo. Por isso o disco nunca guarda mais que um arquivo, mesmo com cerca de 224 GB de download no total.
+6. **Apaga o zip** e passa ao próximo. Por isso o disco nunca guarda mais que um arquivo, mesmo com cerca de 214 GB de download no total.
 
-São 286 arquivos: 30 distribuidoras × 10 anos (2016 a 2025), menos os anos que não existem.
+São 260 arquivos: 31 distribuidoras × 9 anos (2017 a 2025), menos os anos que não existem. O ano de 2016 ficou de fora porque, no modelo antigo da BDGD usado naquele ano, as unidades consumidoras não informam o município.
 
 **Resultado:** `data/interim/consumo_bdgd_cidades.csv`, uma tabela com uma linha por ano × cidade × tipo de cliente e uma coluna para cada mês:
 
@@ -141,13 +141,14 @@ Dados reais vêm com problemas. Cada um recebe um tratamento:
 | **Cidades de tamanhos diferentes** | São Paulo consome 100 vezes mais que Parintins | criar **kWh por UC residencial**, o consumo médio de cada casa, comparável entre cidades e anos |
 | **Lacunas escondidas** | na extração, falta de dado virou **0**; um mês com 0 kWh numa cidade inteira é impossível | trocar 0 por "vazio" (nulo mascarado) |
 | **Meses inteiros faltando** | Manaus não tem BDGD antes de 2019 | completar a grade cidade × mês, para a lacuna ficar visível, e não inventar dado |
+| **Arquivo do ano incompleto na fonte** | São Paulo 2020: quase todas as UCs vieram com um código de município de preenchimento | se o consumo ou o nº de UCs do ano ficar fora de 50%–200% da mediana da cidade, o ano inteiro é anulado (7 casos) |
 | **Valores estranhos (outliers)** | um mês com metade do consumo normal | ver abaixo |
 | **Buracos curtos** | 1 ou 2 meses vazios no meio da série | interpolar (ligar os vizinhos por uma reta) e **marcar** que foi estimado |
 | **Mês incompleto no clima** | novembro de 2026 tem só 23 dias | descartar |
 
 **Sobre os outliers, porque é o ponto mais sutil:** a técnica clássica é o **IQR**, que marca o que fica muito longe do "miolo" dos dados (abaixo de Q1 − 1,5·IQR ou acima de Q3 + 1,5·IQR). Só que o consumo **cresce** com os anos. Aplicado direto, o IQR acharia que todo o ano de 2016 é "baixo demais". A solução é comparar cada mês com a **mediana dos 13 meses em volta**, uma espécie de "normal da época", e aplicar o IQR sobre essa razão. Assim:
 
-- **queda fora do padrão** (provável erro de leitura) → vira vazio e pode ser interpolada;
+- **queda drástica** (abaixo do IQR **e** de menos da metade do normal; provável erro de leitura) → vira vazio e pode ser interpolada. Quedas menores, como o inverno ou o comércio na pandemia de 2020, são variação real e ficam;
 - **pico fora do padrão** → é **mantido** e só marcado, porque pode ser uma onda de calor de verdade, exatamente o que queremos estudar.
 
 No clima, as temperaturas extremas também são **só marcadas**. Elas são comparadas com o mesmo mês dos outros anos (janeiro com janeiro), porque o calor de janeiro é normal.
@@ -170,7 +171,7 @@ Os cuidados são:
 
 **Caso especial, Planaltina (DF):** ela não é um município, e sim uma região administrativa de Brasília. O DF inteiro tem um só código IBGE, então não existe consumo separado para ela. Planaltina tem clima, mas fica fora do resultado final.
 
-**Resultado:** `data/processed/energia_clima_cidade_mensal.csv`, com até 53 cidades × 120 meses (2016 a 2025). Uma linha fica assim:
+**Resultado:** `data/processed/energia_clima_cidade_mensal.csv`, com até 53 cidades × 108 meses (2017 a 2025). Uma linha fica assim:
 
 ```text
 cidade=Macapá  mes=2024-01  estacao=Verão  temp_media_c=26.19  kwh_residencial_por_uc=332.81  ...
@@ -186,7 +187,7 @@ O significado de cada coluna está em [dicionario_dados.md](dicionario_dados.md)
   - períodos fixos no código;
   - manifesto das versões da BDGD;
   - caminhos relativos;
-  - dados intermediários versionados, para que ninguém precise baixar 224 GB.
+  - dados intermediários versionados, para que ninguém precise baixar 214 GB.
 
 ## Onde olhar cada coisa
 
@@ -203,5 +204,5 @@ O significado de cada coluna está em [dicionario_dados.md](dicionario_dados.md)
 
 - O "mês" da conta de luz segue a data de leitura do relógio, e não exatamente o mês do calendário.
 - Energia gerada em casa, por exemplo com painéis solares, não aparece como consumo.
-- Algumas cidades começam mais tarde: o Norte em 2019, o Amapá em 2022.
+- Algumas cidades começam mais tarde: o Norte em 2019, o Amapá em 2022. E 7 cidade-anos foram anulados porque o arquivo da fonte veio incompleto (ex.: São Paulo 2020, Natal 2022).
 - O clima é de reanálise (modelo), não de uma estação meteorológica na cidade.
