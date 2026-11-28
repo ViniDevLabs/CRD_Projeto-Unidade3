@@ -42,7 +42,8 @@ O período é **fixo** para a coleta ser reprodutível. A data final é a da col
 ## Boas práticas na coleta
 
 - Pausa de 1,5 s entre requisições.
-- Se a API responder **HTTP 429** (limite atingido), o script espera o tempo indicado em `Retry-After` (ou 65 s) e tenta de novo. Outras falhas são repetidas até 4 vezes, com espera crescente.
+- **robots.txt** (verificado em 28/11/2026): `archive-api.open-meteo.com` tem `Disallow: /`, regra voltada a robôs de busca que rastreiam páginas. O projeto faz o uso documentado da API, que os termos do Open-Meteo permitem de graça para fins não comerciais (citam uso educacional), com limites de 600 requisições por minuto, 5.000 por hora e 10.000 por dia. A coleta fez 54.
+- Se a API responder **HTTP 429** (limite atingido), o script espera o tempo indicado em `Retry-After` (ou 65 s) e tenta de novo. Outras falhas levam a novas tentativas, até 4 no total, com espera crescente (5 s, 10 s, 15 s).
 - UFs que já têm arquivo em `data/raw/clima/` **não são consultadas de novo**. Como os dados do Felipe estão versionados, rodar o passo 2 não faz nenhuma chamada à API. Para coletar de novo, use `--recoletar`.
 
 ## Saídas

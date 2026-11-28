@@ -24,10 +24,10 @@ Primeira vez aqui? Comece pelo guia [docs/visao_geral.md](docs/visao_geral.md), 
 
 O projeto usa **dois métodos distintos de coleta**, um para cada fonte:
 
-| Método                                                 | Fonte                                                                         | Como o dado chega                                                                                                                         | Formato de origem                                                                                  | Documentação                                               |
-| ------------------------------------------------------ | ----------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
-| **1. Download e leitura de arquivos de dados abertos** | ANEEL: BDGD (Base de Dados Geográfica da Distribuidora), dados de 2017 a 2025 | o arquivo de cada distribuidora e ano é baixado do portal de dados abertos e lido com GDAL/pyogrio, só nas colunas e cidades de interesse | `.gdb` (_File Geodatabase_, binário geoespacial) compactado em `.zip`, de 0,1 a 4,2 GB por arquivo | [docs/coleta_energia_bdgd.md](docs/coleta_energia_bdgd.md) |
-| **2. Consumo de API REST**                             | Open-Meteo: Historical Weather API, dados de 2016 a 2026                      | requisição HTTP `GET` com parâmetros (coordenadas, período, variáveis)                                                                    | JSON                                                                                               | [docs/coleta_clima.md](docs/coleta_clima.md)               |
+| Método                                                 | Fonte                                                                         | Como o dado chega                                                                                                                         | Formato de origem                                                                                    | Documentação                                               |
+| ------------------------------------------------------ | ----------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| **1. Download e leitura de arquivos de dados abertos** | ANEEL: BDGD (Base de Dados Geográfica da Distribuidora), dados de 2017 a 2025 | o arquivo de cada distribuidora e ano é baixado do portal de dados abertos e lido com GDAL/pyogrio, só nas colunas e cidades de interesse | `.gdb` (_File Geodatabase_, binário geoespacial) compactado em `.zip`, de ~0,05 a 4,2 GB por arquivo | [docs/coleta_energia_bdgd.md](docs/coleta_energia_bdgd.md) |
+| **2. Consumo de API REST**                             | Open-Meteo: Historical Weather API, dados de 2016 a 2026                      | requisição HTTP `GET` com parâmetros (coordenadas, período, variáveis)                                                                    | JSON                                                                                                 | [docs/coleta_clima.md](docs/coleta_clima.md)               |
 
 No método 1, o script também consulta a API de busca do portal (catálogo ArcGIS, em JSON), mas **só para localizar** os arquivos e escolher a versão mais recente. O dado de consumo vem do **arquivo baixado**, não da API.
 
@@ -35,7 +35,7 @@ As 54 cidades (com coordenadas, código IBGE e distribuidora de energia) estão 
 
 ### Formatos dos arquivos salvos
 
-Todos os CSVs usam `,` como separador e `.` como decimal, com codificação UTF-8.
+Todos os CSVs usam `,` como separador e `.` como decimal, com codificação UTF-8 com BOM (`utf-8-sig`).
 
 | Etapa                         | Arquivo                                                                | Formato                                | No git?                                   |
 | ----------------------------- | ---------------------------------------------------------------------- | -------------------------------------- | ----------------------------------------- |
@@ -95,7 +95,7 @@ Na raiz do repositório:
 
 ### Sobre o passo 1
 
-- São **260 arquivos e ~214 GB de download** (31 distribuidoras × 2017–2025). Cada arquivo é baixado, tem o consumo das cidades extraído e é **apagado em seguida**, então o disco nunca guarda mais que um arquivo (pico de ~4,2 GB). Na coleta de 28/11/2026, a ~4 MB/s, levou cerca de 10 horas.
+- São **260 arquivos e ~214 GB de download** (32 distribuidoras × 2017–2025). Cada arquivo é baixado, tem o consumo das cidades extraído e é **apagado em seguida**, então o disco nunca guarda mais que um arquivo (pico de ~4,2 GB). Na coleta de 28/11/2026, a ~4 MB/s, levou cerca de 10 horas.
 - Cada arquivo é extraído **num processo Python separado**, com até 2 tentativas: numa coleta longa, a biblioteca que lê o `.gdb` (GDAL) chegou a corromper a memória e derrubar o processo. Agora uma falha dessas atinge só o arquivo da vez, que vai para a lista de erros no fim.
 - Os anos vão do **mais recente para o mais antigo**. Se a coleta for interrompida, basta rodar de novo: o download continua de onde parou e os arquivos já processados são pulados (cache em `data/interim/bdgd_parciais/`).
 - Opções:
@@ -162,4 +162,5 @@ As decisões de limpeza estão em [docs/preprocessamento_integracao.md](docs/pre
   - pausas entre requisições (0,5 s na ANEEL, 1,5 s no Open-Meteo);
   - tratamento do limite de requisições (HTTP 429) e novas tentativas com espera crescente;
   - downloads retomáveis, para não baixar de novo o que já veio;
-  - não há raspagem de páginas HTML, só APIs e arquivos publicados para download.
+  - não há raspagem de páginas HTML, só APIs e arquivos publicados para download;
+  - **robots.txt** verificado em 28/11/2026: `www.arcgis.com` (catálogo e downloads da BDGD) permite acesso a todos; o portal `dadosabertos-aneel.opendata.arcgis.com` pede `Crawl-delay: 60`, mas o script não rastreia as páginas do portal, só usa a API e os links de download; em `archive-api.open-meteo.com` há `Disallow: /`, regra voltada a robôs de busca, enquanto o projeto faz o uso documentado da API, permitido pelos termos do Open-Meteo para fins não comerciais (inclusive educacionais), com 54 requisições, bem abaixo do limite de 10.000 por dia.

@@ -57,7 +57,7 @@ O Felipe escolheu **a capital e uma cidade importante do interior de cada estado
 
 **De onde vem:** da **BDGD** (Base de Dados Geográfica da Distribuidora). Por regra da ANEEL, a agência que regula o setor elétrico, toda distribuidora entrega uma vez por ano um arquivo com **cada unidade consumidora** que atende: o município, o tipo de cliente e quantos kWh consumiu em cada mês. A ANEEL publica esses arquivos no seu portal de dados abertos.
 
-**Formato:** um *File Geodatabase* (`.gdb`), formato de banco de dados geográfico usado em mapas, compactado em `.zip`. Cada arquivo tem de 0,1 a 4,2 GB, porque guarda milhões de UCs e toda a rede elétrica. Dentro dele há várias tabelas; usamos 4:
+**Formato:** um *File Geodatabase* (`.gdb`), formato de banco de dados geográfico usado em mapas, compactado em `.zip`. Cada arquivo tem de ~0,05 a 4,2 GB, porque guarda milhões de UCs e toda a rede elétrica. Dentro dele há várias tabelas; usamos 4:
 
 - **UCBT:** baixa tensão (casas e comércio pequeno);
 - **UCMT:** média tensão;
@@ -79,13 +79,13 @@ Em cada uma, usamos só 3 colunas:
 5. **Soma** o consumo por cidade, tipo de cliente e mês. Nenhum cliente individual é gravado, o que atende à LGPD.
 6. **Apaga o zip** e passa ao próximo. Por isso o disco nunca guarda mais que um arquivo, mesmo com cerca de 214 GB de download no total.
 
-São 260 arquivos: 31 distribuidoras × 9 anos (2017 a 2025), menos os anos que não existem. O ano de 2016 ficou de fora porque, no modelo antigo da BDGD usado naquele ano, as unidades consumidoras não informam o município.
+São 260 arquivos: 32 distribuidoras × 9 anos (2017 a 2025), menos os anos que não existem. O ano de 2016 ficou de fora porque, no modelo antigo da BDGD usado naquele ano, as unidades consumidoras não informam o município.
 
-**Resultado:** `data/interim/consumo_bdgd_cidades.csv`, uma tabela com uma linha por ano × cidade × tipo de cliente e uma coluna para cada mês:
+**Resultado:** `data/interim/consumo_bdgd_cidades.csv`, uma tabela com uma linha por ano × cidade × nível de tensão × subclasse de cliente e uma coluna para cada mês:
 
 ```text
-ano  cidade  classe       kwh_01      kwh_02      ...  kwh_12
-2024 Macapá  Residencial  45.886.076  45.260.703  ...  ...
+ano  cidade  nivel_tensao  classe       clas_sub  kwh_01      kwh_02      ...  kwh_12
+2024 Macapá  BT            Residencial  RE1       27.432.326  27.059.200  ...  31.228.337
 ```
 
 Também sai um **manifesto** (`bdgd_arquivos_usados.csv`) com qual versão de cada arquivo foi usada, para alguém refazer exatamente o mesmo trabalho.
@@ -138,7 +138,7 @@ Dados reais vêm com problemas. Cada um recebe um tratamento:
 | --- | --- | --- |
 | **Formato ruim para cruzar** | energia com os 12 meses em colunas | girar a tabela (`melt`) para 1 linha por cidade × mês |
 | **Detalhe demais** | dezenas de subtipos de cliente | agrupar em residencial, comercial, industrial e outros |
-| **Cidades de tamanhos diferentes** | São Paulo consome 100 vezes mais que Parintins | criar **kWh por UC residencial**, o consumo médio de cada casa, comparável entre cidades e anos |
+| **Cidades de tamanhos diferentes** | São Paulo consome cerca de 260 vezes mais que Parintins | criar **kWh por UC residencial**, o consumo médio de cada casa, comparável entre cidades e anos |
 | **Lacunas escondidas** | na extração, falta de dado virou **0**; um mês com 0 kWh numa cidade inteira é impossível | trocar 0 por "vazio" (nulo mascarado) |
 | **Meses inteiros faltando** | Manaus não tem BDGD antes de 2019 | completar a grade cidade × mês, para a lacuna ficar visível, e não inventar dado |
 | **Arquivo do ano incompleto na fonte** | São Paulo 2020: quase todas as UCs vieram com um código de município de preenchimento | se o consumo ou o nº de UCs do ano ficar fora de 50%–200% da mediana da cidade, o ano inteiro é anulado (7 casos) |
@@ -146,7 +146,7 @@ Dados reais vêm com problemas. Cada um recebe um tratamento:
 | **Buracos curtos** | 1 ou 2 meses vazios no meio da série | interpolar (ligar os vizinhos por uma reta) e **marcar** que foi estimado |
 | **Mês incompleto no clima** | novembro de 2026 tem só 23 dias | descartar |
 
-**Sobre os outliers, porque é o ponto mais sutil:** a técnica clássica é o **IQR**, que marca o que fica muito longe do "miolo" dos dados (abaixo de Q1 − 1,5·IQR ou acima de Q3 + 1,5·IQR). Só que o consumo **cresce** com os anos. Aplicado direto, o IQR acharia que todo o ano de 2016 é "baixo demais". A solução é comparar cada mês com a **mediana dos 13 meses em volta**, uma espécie de "normal da época", e aplicar o IQR sobre essa razão. Assim:
+**Sobre os outliers, porque é o ponto mais sutil:** a técnica clássica é o **IQR**, que marca o que fica muito longe do "miolo" dos dados (abaixo de Q1 − 1,5·IQR ou acima de Q3 + 1,5·IQR). Só que o consumo **cresce** com os anos. Aplicado direto, o IQR acharia que os primeiros anos são "baixos demais". A solução é comparar cada mês com a **mediana dos 13 meses em volta**, uma espécie de "normal da época", e aplicar o IQR sobre essa razão. Assim:
 
 - **queda drástica** (abaixo do IQR **e** de menos da metade do normal; provável erro de leitura) → vira vazio e pode ser interpolada. Quedas menores, como o inverno ou o comércio na pandemia de 2020, são variação real e ficam;
 - **pico fora do padrão** → é **mantido** e só marcado, porque pode ser uma onda de calor de verdade, exatamente o que queremos estudar.
@@ -171,7 +171,7 @@ Os cuidados são:
 
 **Caso especial, Planaltina (DF):** ela não é um município, e sim uma região administrativa de Brasília. O DF inteiro tem um só código IBGE, então não existe consumo separado para ela. Planaltina tem clima, mas fica fora do resultado final.
 
-**Resultado:** `data/processed/energia_clima_cidade_mensal.csv`, com até 53 cidades × 108 meses (2017 a 2025). Uma linha fica assim:
+**Resultado:** `data/processed/energia_clima_cidade_mensal.csv`, com até 53 cidades × 108 meses (2017 a 2025); nos dados de 28/11/2026, são 5.236 linhas. Uma linha fica assim:
 
 ```text
 cidade=Macapá  mes=2024-01  estacao=Verão  temp_media_c=26.19  kwh_residencial_por_uc=332.81  ...

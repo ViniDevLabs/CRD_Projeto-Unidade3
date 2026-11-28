@@ -22,7 +22,7 @@ Cada linha é uma **cidade × mês** com clima e consumo de energia disponíveis
 | `kwh_industrial` | número | kWh | consumo da classe industrial | BDGD |
 | `kwh_outros` | número | kWh | rural, poder público, serviço público, iluminação pública, consumo próprio e não informado | BDGD |
 | `kwh_total` | número | kWh | soma dos quatro grupos | BDGD |
-| `ucs_residenciais` | inteiro | UCs | unidades consumidoras residenciais com consumo no ano (mesmo valor nos 12 meses) | BDGD |
+| `ucs_residenciais` | número (contagem; gravado como `25604.0`) | UCs | unidades consumidoras residenciais com consumo no ano (mesmo valor nos 12 meses) | BDGD |
 | `kwh_residencial_por_uc` | número | kWh/UC/mês | `kwh_residencial / ucs_residenciais`; indicador recomendado para comparar cidades e anos | derivado |
 | `energia_imputada` | booleano | — | algum grupo de consumo do mês foi interpolado (lacuna de até 2 meses) | tratamento |
 | `energia_outlier_alto` | booleano | — | pico de consumo residencial ou comercial fora do padrão da série (mantido) | tratamento |

@@ -6,9 +6,11 @@ Passo 1 do pipeline (`src/1_coletar_bdgd.py` e a biblioteca `src/bdgd.py`). A co
 
 A **BDGD (Base de Dados Geográfica da Distribuidora)** é enviada todo ano por cada distribuidora à ANEEL, conforme o PRODIST, Módulo 10. Ela traz a rede elétrica e **cada unidade consumidora (UC)**, com o município, a classe de consumo e a energia de cada mês do ano.
 
-Os arquivos são publicados no portal de dados abertos da ANEEL, <https://dadosabertos-aneel.opendata.arcgis.com>, como *File Geodatabase* (`.gdb`) compactado em zip. O tamanho vai de 0,1 a 4,2 GB por arquivo.
+Os arquivos são publicados no portal de dados abertos da ANEEL, <https://dadosabertos-aneel.opendata.arcgis.com>, como *File Geodatabase* (`.gdb`) compactado em zip. O tamanho vai de ~0,05 a 4,2 GB por arquivo.
 
 **Métodos de coleta:** consulta a uma **API REST** (catálogo do ArcGIS, respostas em JSON) e **download de arquivos estruturados**, lidos com GDAL/pyogrio.
+
+**robots.txt** (verificado em 28/11/2026): `www.arcgis.com`, onde ficam o catálogo e os downloads, permite acesso a todos. O portal `dadosabertos-aneel.opendata.arcgis.com` pede `Crawl-delay: 60` e bloqueia áreas administrativas, mas o script não rastreia as páginas do portal: usa só a API e os links de download.
 
 ## Como o passo 1 funciona
 
@@ -16,7 +18,7 @@ Os arquivos são publicados no portal de dados abertos da ANEEL, <https://dadosa
    - A resposta vem em páginas de 100 itens; `nextStart` indica a próxima e vale −1 na última. Há uma pausa de 0,5 s entre páginas.
    - Se o código da organização mudar, o script o descobre em `https://hub.arcgis.com/api/v3/domains/<portal>`.
    - O catálogo é salvo em `data/raw/bdgd/catalogo_bdgd_aneel.csv`.
-2. **Nome dos arquivos.** O padrão é `<sigla>_<código da distribuidora>_<data de referência>_<versão>_<envio>`, por exemplo `Enel_SP_390_2025-12-31_V10_20260130-1530`. O código da distribuidora é o mesmo usado em `config.CIDADES`.
+2. **Nome dos arquivos.** O padrão é `<sigla>_<código da distribuidora>_<data de referência>_<versão>_<envio>`, por exemplo `Neoenergia_Cosern_40_2024-12-31_V11_20250923-1647`. O código da distribuidora é o mesmo usado em `config.CIDADES`.
 3. **Escolha.** Para cada distribuidora e ano, vale o arquivo **anual** (data de referência 31/12) com o **envio mais recente**.
 4. **Ordem.** Os anos vão do mais recente para o mais antigo. Se a coleta for interrompida, os anos recentes já estarão prontos.
 5. **Tamanho.** A busca devolve `size = -1`. O tamanho real vem de `/content/items/{id}?f=json`.
@@ -28,12 +30,12 @@ Os arquivos são publicados no portal de dados abertos da ANEEL, <https://dadosa
    - O `.gdb` é lido **direto de dentro do zip** pelo caminho virtual `/vsizip/` do GDAL, sem descompactar.
    - Se isso falhar, o zip é extraído numa pasta temporária (conferindo o espaço antes), e a pasta é apagada no final.
    - As tabelas são lidas em blocos de 500 mil linhas, e só ficam as linhas dos municípios do projeto.
-   - Cada arquivo é extraído **num processo Python separado**, com até 2 tentativas. Na coleta completa, a biblioteca nativa que lê o `.gdb` (GDAL/pyogrio) corrompeu a memória do processo 4 vezes e derrubou a coleta; isolada, uma falha dessas atinge só o arquivo da vez, que vai para a lista de erros.
+   - Cada arquivo é extraído **num processo Python separado**, com até 2 tentativas. Na coleta completa, a biblioteca nativa que lê o `.gdb` (GDAL/pyogrio) corrompeu a memória do processo 3 vezes e derrubou a coleta; isolada, uma falha dessas atinge só o arquivo da vez, que vai para a lista de erros.
 8. **Limpeza do disco.** O zip é apagado logo depois da extração, então o pico de uso do disco é o tamanho de um único arquivo (~4,2 GB). O resultado de cada arquivo fica em `data/interim/bdgd_parciais/<arquivo>.csv`; esse cache faz com que arquivos já processados sejam pulados.
 9. **Unificação.**
    - Os parciais viram `data/interim/consumo_bdgd_cidades.csv`, e as versões usadas ficam registradas no manifesto `bdgd_arquivos_usados.csv`.
    - Se houver duas versões da mesma distribuidora no mesmo ano, só a mais recente entra, para não somar duas vezes.
-   - O consumo de cada cidade só é aceito das distribuidoras que a atendem (`config.CIDADES`). Às vezes, o arquivo de uma distribuidora traz algumas UCs cadastradas com o código de uma cidade de outro estado: por exemplo, o arquivo da Amazonas Energia de 2025 tem 11.298 kWh no código de Cruzeiro do Sul (AC). Essas linhas são descartadas, com aviso, para não inflar o consumo nem a contagem de UCs da cidade.
+   - O consumo de cada cidade só é aceito das distribuidoras que a atendem naquele ano (`config.CIDADES` e, quando a distribuidora mudou, `config.VIGENCIA`). Às vezes, o arquivo de uma distribuidora traz algumas UCs cadastradas com o código de uma cidade de outro estado: por exemplo, o arquivo da Amazonas Energia de 2025 tem 11.298 kWh no código de Cruzeiro do Sul (AC). Essas linhas são descartadas, com aviso, para não inflar o consumo nem a contagem de UCs da cidade.
    - No final aparece a **cobertura** de cada cidade (anos com dado) e dois tipos de alerta: cidade ausente num arquivo processado e cidade com mais de uma distribuidora no mesmo ano.
 
 ## Tabelas e colunas lidas
@@ -47,7 +49,7 @@ Os arquivos são publicados no portal de dados abertos da ANEEL, <https://dadosa
 
 - `MUN`: código IBGE do município. A maioria dos arquivos usa os 7 dígitos (`4205407`), mas alguns usam os **6 primeiros, com zero à esquerda** (`0420540`, Celesc 2023). Os dois formatos são aceitos (`bdgd.normalizar_mun`): os 6 primeiros dígitos do IBGE já identificam o município.
 - `CLAS_SUB`: subclasse de consumo. A tabela `PIP` não tem essa coluna e recebe `IP`.
-- `ENE_01` … `ENE_12`: energia (kWh) dos meses 1 a 12 do ano de referência. Na média e na alta tensão, a energia vem separada em **ponta** (`ENE_P_xx`) e **fora de ponta** (`ENE_F_xx`), e as duas são somadas.
+- `ENE_01` … `ENE_12`: energia (kWh) dos meses 1 a 12 do ano de referência. Quando a energia vem separada em **ponta** (`ENE_P_xx`) e **fora de ponta** (`ENE_F_xx`), como na alta tensão, as duas são somadas.
 
 ### Classe de consumo (prefixo de `CLAS_SUB`)
 
@@ -100,7 +102,7 @@ Os arquivos de 2016 usam o modelo antigo da BDGD (versão **M6**). Nele, as tabe
 
 Quando a distribuidora de uma cidade mudou no período, `config.VIGENCIA` diz em que anos cada uma vale. Fora desses anos, o arquivo nem é baixado para a cidade, e qualquer consumo com o código da cidade nele é descartado:
 
-- **Caxias do Sul:** RGE original (397) até 2018; RGE (396) a partir de 2019. Antes da fusão, o código 396 era da RGE Sul, que não atendia Caxias.
+- **Caxias do Sul:** RGE original (397) até 2018; RGE (396) a partir de 2019. Antes da fusão, o arquivo do código 396 (a RGE Sul) não incluía Caxias, que aparece no da RGE original (397).
 - **Campina Grande:** Energisa Borborema (6611) até 2022; Energisa Paraíba (6600) a partir de 2023. Antes disso, o arquivo da Energisa Paraíba trazia **1 UC** cadastrada com o código de Campina Grande, que agora é descartada.
 
 ### Arquivos com problema na fonte
@@ -112,7 +114,7 @@ Depois da coleta, uma varredura comparou o consumo anual e o número de UCs de c
 | Celesc 2023 (Florianópolis, Joinville) | `MUN` no formato de 6 dígitos com zero à esquerda | **recuperado**, com o filtro ajustado |
 | Neoenergia Cosern 2022 (Natal, Mossoró) | consumo do estado normal, mas códigos de município trocados (Natal não aparece; só 81 códigos para os 167 municípios do RN) | ano invalidado |
 | Enel SP 2020 (São Paulo) | 7,7 milhões de UCs com o mesmo código de preenchimento (`0000035`) | ano invalidado |
-| Amazonas Energia 2019 (Manaus) | UCs normais, mas energia de cerca de 1/4 do normal no arquivo inteiro | ano invalidado |
+| Amazonas Energia 2019 (Manaus) | nº de UCs normal, mas o consumo de Manaus no ano é cerca de 1/4 do dos outros anos | ano invalidado |
 | Equatorial PI 2017 (Teresina, Parnaíba) | `MUN` vazio em todas as UCs e energia só em 4 meses | ano invalidado |
 | Equatorial PI 2018 (Teresina, Parnaíba) | só ~129 mil UCs no estado (cerca de 1/10 do normal) | ano invalidado |
 | Roraima Energia 2019 (Boa Vista, Rorainópolis) | janeiro, novembro e dezembro quase zerados | meses tratados pelas regras mensais |
