@@ -9,12 +9,16 @@ Uso: README.md. Detalhes da fonte: docs/coleta_energia_bdgd.md.
 """
 
 import argparse
+import multiprocessing
 import shutil
 import sys
+from concurrent.futures import ProcessPoolExecutor
 
 import bdgd
 import config
-from config import CIDADES, DISTRIBUIDORAS, UFS, br, formatar_bytes
+from config import CIDADES, DISTRIBUIDORAS, UFS, atende, br, formatar_bytes
+
+TENTATIVAS_EXTRACAO = 2  # cada tentativa roda num processo Python novo
 
 
 def interpretar_anos(texto):
@@ -62,7 +66,13 @@ def montar_plano(sessao, catalogo, cidades, anos, reprocessar):
 
     plano, sem_arquivo = [], {}
     for ano in sorted(anos, reverse=True):
-        for cod_distribuidora, cidades_atendidas in atendidas.items():
+        for cod_distribuidora, cidades_possiveis in atendidas.items():
+            # só baixa o arquivo se a distribuidora atendia alguma das cidades naquele ano
+            cidades_atendidas = [
+                c for c in cidades_possiveis if atende(c, cod_distribuidora, ano)
+            ]
+            if not cidades_atendidas:
+                continue
             item = bdgd.escolher_arquivo(catalogo, cod_distribuidora, ano)
             if item is None:
                 sem_arquivo.setdefault(cod_distribuidora, []).append(ano)
@@ -129,6 +139,33 @@ def mostrar_plano(plano, manter_zips):
         )
 
 
+def extrair_isolado(item, arquivo_zip):
+    """Extrai o consumo das cidades num processo Python novo, com até TENTATIVAS_EXTRACAO tentativas.
+
+    Se a extração falhar (inclusive se o processo filho morrer por corrupção de memória em biblioteca
+    nativa), tenta de novo num processo limpo; depois disso, lança RuntimeError só para este arquivo.
+    """
+    contexto = multiprocessing.get_context("spawn")
+    falhas = []
+    for tentativa in range(1, TENTATIVAS_EXTRACAO + 1):
+        print(f"   extraindo o consumo das cidades (tentativa {tentativa})...")
+        try:
+            with ProcessPoolExecutor(max_workers=1, mp_context=contexto) as executor:
+                executor.submit(
+                    bdgd.processar_arquivo_no_filho,
+                    item,
+                    arquivo_zip,
+                    config.PASTA_BDGD_PARCIAIS,
+                ).result()
+            return
+        # o processo filho pode falhar de qualquer forma (inclusive morrer: BrokenProcessPool);
+        # a falha fica restrita a este arquivo
+        except Exception as erro:  # noqa: BLE001
+            falhas.append(f"{type(erro).__name__}: {erro}")
+            print(f"   falha na extração: {falhas[-1]}")
+    raise RuntimeError(falhas[-1])
+
+
 def coletar(sessao, plano, manter_zips):
     """Baixa, extrai e apaga cada arquivo pendente. Devolve a lista de erros."""
     pendentes = [tarefa for tarefa in plano if tarefa["situacao"] != "processado"]
@@ -152,9 +189,8 @@ def coletar(sessao, plano, manter_zips):
             erros.append(f"{item['titulo']}: {erro}")
             continue
         try:
-            print("   extraindo o consumo das cidades...")
-            bdgd.processar_arquivo(item, arquivo_zip, config.PASTA_BDGD_PARCIAIS)
-        except bdgd.ERROS_DE_EXTRACAO as erro:
+            extrair_isolado(item, arquivo_zip)
+        except RuntimeError as erro:
             print(f"\n   ERRO na extração: {erro}")
             erros.append(f"{item['titulo']}: {erro}")
         finally:
@@ -177,7 +213,10 @@ def mostrar_cobertura(unificado, cidades, anos):
         suspeitos = [
             ano
             for ano in faltando
-            if any((cod, ano) in processados for cod in cidade.distribuidoras)
+            if any(
+                (cod, ano) in processados and atende(cidade, cod, ano)
+                for cod in cidade.distribuidoras
+            )
         ]
         multiplas = da_cidade.loc[
             da_cidade["distribuidoras"].map(len) > 1, "ano"

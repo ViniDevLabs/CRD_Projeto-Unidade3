@@ -42,13 +42,14 @@ ARQ_QUALIDADE = PASTA_REPORTS / "qualidade_dados.csv"
 # =============================================================================
 # Parâmetros da coleta e da análise
 # =============================================================================
-# Anos de referência da BDGD: o maior intervalo publicado pela ANEEL. Fixo (e não "o mais
-# recente") para que o resultado não mude conforme novos anos são publicados.
-ANOS_BDGD = list(range(2016, 2026))
+# Anos de referência da BDGD. Fixo (e não "o mais recente") para o resultado não mudar conforme
+# novos anos são publicados. Começa em 2017: os arquivos de 2016 usam o modelo antigo da BDGD
+# (versão "M6"), em que as tabelas de unidades consumidoras não informam o município.
+ANOS_BDGD = list(range(2017, 2026))
 # Período do clima diário coletado do Open-Meteo (fixo para a coleta ser reprodutível)
 PERIODO_CLIMA = ("2016-01-01", "2026-11-23")
 # Período do dataset integrado: meses em que há clima e energia (BDGD) ao mesmo tempo
-PERIODO_ANALISE = ("2016-01", "2025-12")
+PERIODO_ANALISE = ("2017-01", "2025-12")
 
 FOLGA_DISCO_GB = 2  # espaço livre mínimo preservado além do arquivo a baixar/extrair
 PAUSA_ENTRE_CONSULTAS = 0.5  # segundos entre consultas seguidas à API da ANEEL
@@ -99,7 +100,8 @@ DISTRIBUIDORAS = {
     382: "Light",
     383: "Enel RJ",
     390: "Enel Distribuição São Paulo",
-    396: "RGE",
+    396: "RGE (até 2018: RGE Sul)",
+    397: "RGE (até 2018)",
     404: "Energisa MS",
     405: "Energisa MT",
     2866: "Copel Distribuição",
@@ -147,7 +149,7 @@ CIDADES = [
     Cidade("Belém",                   "PA", "1501402",  -1.4558, -48.4902, True,  "Norte",        (371,)),
     Cidade("Santarém",                "PA", "1506807",  -2.4431, -54.7083, False, "Norte",        (371,)),
     Cidade("João Pessoa",             "PB", "2507507",  -7.1195, -34.8450, True,  "Nordeste",     (6600,)),
-    # Campina Grande era atendida pela Energisa Borborema, incorporada à Energisa Paraíba
+    # Campina Grande era atendida pela Energisa Borborema, incorporada à Energisa Paraíba (ver VIGENCIA)
     Cidade("Campina Grande",          "PB", "2504009",  -7.2306, -35.8811, False, "Nordeste",     (6611, 6600)),
     Cidade("Curitiba",                "PR", "4106902", -25.4284, -49.2733, True,  "Sul",          (2866,)),
     Cidade("Londrina",                "PR", "4113700", -23.3045, -51.1696, False, "Sul",          (2866,)),
@@ -160,7 +162,8 @@ CIDADES = [
     Cidade("Natal",                   "RN", "2408102",  -5.7945, -35.2110, True,  "Nordeste",     (40,)),
     Cidade("Mossoró",                 "RN", "2408003",  -5.1875, -37.3442, False, "Nordeste",     (40,)),
     Cidade("Porto Alegre",            "RS", "4314902", -30.0346, -51.2177, True,  "Sul",          (5707,)),
-    Cidade("Caxias do Sul",           "RS", "4305108", -29.1678, -51.1794, False, "Sul",          (396,)),
+    # Caxias do Sul era da RGE original (397) até a fusão com a RGE Sul (396) em 2019 (ver VIGENCIA)
+    Cidade("Caxias do Sul",           "RS", "4305108", -29.1678, -51.1794, False, "Sul",          (397, 396)),
     Cidade("Porto Velho",             "RO", "1100205",  -8.7612, -63.9004, True,  "Norte",        (369,)),
     Cidade("Ji-Paraná",               "RO", "1100122", -10.8853, -61.9517, False, "Norte",        (369,)),
     Cidade("Boa Vista",               "RR", "1400100",   2.8235, -60.6758, True,  "Norte",        (370,)),
@@ -177,6 +180,26 @@ CIDADES = [
 # fmt: on
 CIDADES_POR_IBGE = {cidade.cod_ibge: cidade for cidade in CIDADES if cidade.cod_ibge}
 UFS = list(dict.fromkeys(cidade.uf for cidade in CIDADES))
+
+# Anos em que uma distribuidora atendeu a cidade, quando isso mudou no período (None = sem limite).
+# Fora desses anos, o arquivo da distribuidora nem é baixado para a cidade, e qualquer consumo com o
+# código da cidade nele é descartado (ex.: 1 UC de Campina Grande cadastrada na Energisa Paraíba).
+VIGENCIA = {
+    ("4305108", 397): (None, 2018),  # Caxias do Sul: RGE original
+    ("4305108", 396): (2019, None),  # Caxias do Sul: RGE após a fusão
+    ("2504009", 6611): (None, 2022),  # Campina Grande: Energisa Borborema
+    ("2504009", 6600): (2023, None),  # Campina Grande: Energisa Paraíba
+}
+
+
+def atende(cidade: Cidade, cod_distribuidora: int, ano: int) -> bool:
+    """True se a distribuidora atendia a cidade naquele ano (config.CIDADES + VIGENCIA)."""
+    if cod_distribuidora not in cidade.distribuidoras:
+        return False
+    primeiro, ultimo = VIGENCIA.get(
+        (cidade.cod_ibge or "", cod_distribuidora), (None, None)
+    )
+    return (primeiro is None or ano >= primeiro) and (ultimo is None or ano <= ultimo)
 
 
 # =============================================================================

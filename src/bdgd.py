@@ -18,7 +18,9 @@ from config import (
     ERROS_DE_API,
     FOLGA_DISCO_GB,
     PAUSA_ENTRE_CONSULTAS,
+    atende,
     br,
+    configurar_saida,
     formatar_bytes,
     get_json,
     ler_csv,
@@ -49,6 +51,8 @@ LINHAS_POR_BLOCO = 500_000
 ERROS_DE_EXTRACAO = (OSError, RuntimeError, ValueError, KeyError, zipfile.BadZipFile)
 
 MESES = [f"kwh_{mes:02d}" for mes in range(1, 13)]
+# Os 6 primeiros dígitos do código IBGE já identificam o município (o 7º é verificador)
+CIDADE_POR_PREFIXO = {cod[:6]: cod for cod in CIDADES_POR_IBGE}
 CHAVE_AGREGACAO = ["nivel_tensao", "cod_ibge", "clas_sub"]
 
 # Prefixo do código CLAS_SUB -> classe de consumo
@@ -297,16 +301,25 @@ def abrir_gdb(arquivo_zip):
         return str(pasta / interno), pasta
 
 
+def normalizar_mun(mun: pd.Series) -> pd.Series:
+    """Código IBGE do município como texto de 7 dígitos.
+
+    Aceita os formatos encontrados na BDGD: "3550308", "3550308.0" (coluna lida como número) e o
+    código de 6 dígitos sem o verificador, às vezes com zero à esquerda ("0420540", Celesc 2023).
+    Códigos de 6 dígitos são convertidos para o de 7 da cidade do projeto com o mesmo prefixo.
+    """
+    codigos = mun.astype("string").str.strip().str.replace(r"\.0$", "", regex=True)
+    de_seis = codigos.str.lstrip("0").map(CIDADE_POR_PREFIXO)
+    return codigos.where(codigos.isin(list(CIDADES_POR_IBGE)), de_seis)
+
+
 def agregar_bloco(
     df: pd.DataFrame, colunas_mes: dict, nivel: str
 ) -> pd.DataFrame | None:
     """Soma o consumo de um bloco de linhas por (nível de tensão, município, subclasse), mantendo
     só os municípios das cidades do projeto (config.CIDADES). Devolve None se o bloco não tem nenhuma."""
-    # código IBGE como texto; "3550308.0" (coluna lida como número) -> "3550308"
-    codigos = (
-        df["MUN"].astype("string").str.strip().str.replace(r"\.0$", "", regex=True)
-    )
-    eh_cidade = codigos.isin(CIDADES_POR_IBGE.keys()).fillna(False).astype(bool)
+    codigos = normalizar_mun(df["MUN"])
+    eh_cidade = codigos.isin(list(CIDADES_POR_IBGE)).fillna(False).astype(bool)
     if not eh_cidade.any():
         return None
     df = df[eh_cidade]
@@ -407,6 +420,16 @@ def processar_bdgd(gdb: str) -> pd.DataFrame:
     )
 
 
+def processar_arquivo_no_filho(item, arquivo_zip, pasta_parciais):
+    """Ponto de entrada da extração num processo Python separado (ver 1_coletar_bdgd.extrair_isolado).
+
+    A leitura do .gdb usa bibliotecas nativas (GDAL/pyogrio); numa coleta longa, elas chegaram a
+    corromper a memória do processo. Num processo próprio, uma falha atinge só o arquivo da vez.
+    """
+    configurar_saida()
+    return processar_arquivo(item, arquivo_zip, pasta_parciais)
+
+
 def processar_arquivo(item, arquivo_zip, pasta_parciais):
     """Extrai o consumo das cidades de um .gdb.zip e salva em <pasta_parciais>/<titulo>.csv."""
     gdb, pasta_extraida = abrir_gdb(arquivo_zip)
@@ -482,16 +505,17 @@ def parciais_mais_recentes(pasta_parciais):
 
 
 def descartar_distribuidora_inesperada(df: pd.DataFrame) -> pd.DataFrame:
-    """Mantém o consumo de cada cidade só das distribuidoras que a atendem (config.CIDADES).
+    """Mantém o consumo de cada cidade só das distribuidoras que a atendiam naquele ano
+    (config.CIDADES e config.VIGENCIA).
 
     Arquivos de outras distribuidoras às vezes trazem algumas UCs cadastradas com o código de uma
-    cidade do projeto (ex.: o arquivo da Amazonas Energia com o código de Cruzeiro do Sul-AC, sem
-    consumo); somá-las inflaria a contagem de UCs da cidade.
+    cidade do projeto (ex.: o arquivo da Amazonas Energia com o código de Cruzeiro do Sul-AC, ou
+    1 UC de Campina Grande na Energisa Paraíba antes de 2023); somá-las inflaria a contagem de UCs.
     """
     esperada = [
-        cod_distribuidora in CIDADES_POR_IBGE[cod_ibge].distribuidoras
-        for cod_ibge, cod_distribuidora in zip(
-            df["cod_ibge"], df["cod_distribuidora"], strict=True
+        atende(CIDADES_POR_IBGE[cod_ibge], int(cod_distribuidora), int(ano))
+        for cod_ibge, cod_distribuidora, ano in zip(
+            df["cod_ibge"], df["cod_distribuidora"], df["ano"], strict=True
         )
     ]
     inesperadas = df[[not ok for ok in esperada]]
