@@ -13,7 +13,7 @@ O projeto **constrói a base de dados** que permite responder a essa pergunta. O
 
 ## Visão geral
 
-São 4 passos, cada um num script da pasta `src/`:
+São 5 passos, cada um num script da pasta `src/`:
 
 ```text
  Passo 1 (Yago)            Passo 2 (Felipe)
@@ -33,6 +33,8 @@ São 4 passos, cada um num script da pasta `src/`:
         junta as duas por (cidade, mês)
                    ▼
         dataset final: 1 linha = 1 cidade em 1 mês
+                   ▼
+        Passo 5 (Mariana): gráficos e resultados
 ```
 
 O arquivo `src/config.py` guarda o que é comum a todos os passos: a lista das **54 cidades**, as pastas e os períodos.
@@ -179,6 +181,19 @@ cidade=Macapá  mes=2024-01  estacao=Verão  temp_media_c=26.19  kwh_residencial
 
 O significado de cada coluna está em [dicionario_dados.md](dicionario_dados.md).
 
+## Passo 5: resultados (gráficos)
+
+Com o dataset final pronto, o script `src/5_gerar_graficos.py` gera 12 gráficos em `reports/figuras/`, e o notebook `notebooks/resultados.ipynb` explica cada um. A ideia central é olhar a relação **dentro de cada cidade**: comparar os meses quentes e frios de uma mesma cidade, em vez de comparar cidades diferentes entre si.
+
+O que eles mostram:
+
+- Em **51 das 53 cidades**, as casas consomem mais nos meses mais quentes.
+- O efeito é maior no Norte: cerca de 32 kWh a mais por casa no mês, para cada grau, em Manaus e Macapá.
+- Nas cidades frias do Sul, a relação muda: em **Caxias do Sul**, o consumo sobe no **inverno**, e em Curitiba não há relação.
+- Correlação não prova causa: renda, tarifa e outros fatores também influenciam o consumo.
+
+Detalhes: [resultados.md](resultados.md).
+
 ## Ética e reprodutibilidade
 
 - **Ética:** só dados públicos e abertos; nenhum dado pessoal (tudo somado por cidade); pausas entre os pedidos; o script se identifica para os servidores.
@@ -198,7 +213,8 @@ O significado de cada coluna está em [dicionario_dados.md](dicionario_dados.md)
 | a coleta de clima | [coleta_clima.md](coleta_clima.md) |
 | as regras de limpeza e integração | [preprocessamento_integracao.md](preprocessamento_integracao.md) |
 | as colunas do resultado | [dicionario_dados.md](dicionario_dados.md) |
-| tudo isso funcionando, com gráficos | [notebooks/preprocessamento_integracao.ipynb](../notebooks/preprocessamento_integracao.ipynb) |
+| a limpeza e a integração funcionando | [notebooks/preprocessamento_integracao.ipynb](../notebooks/preprocessamento_integracao.ipynb) |
+| os resultados e o que cada gráfico mostra | [resultados.md](resultados.md) e [notebooks/resultados.ipynb](../notebooks/resultados.ipynb) |
 
 ## Limitações
 

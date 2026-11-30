@@ -1,6 +1,6 @@
 # Pré-processamento e integração
 
-Passos 3 (`src/3_preprocessar.py`) e 4 (`src/4_integrar.py`), de responsabilidade do Vinícius. O notebook `notebooks/preprocessamento_integracao.ipynb` mostra cada etapa com tabelas e gráficos. Todas as contagens ficam em `reports/qualidade_dados.csv`.
+Passos 3 (`src/3_preprocessar.py`) e 4 (`src/4_integrar.py`), de responsabilidade do Vinícius. O notebook `notebooks/preprocessamento_integracao.ipynb` mostra cada etapa com tabelas e um gráfico de distribuição; os gráficos de resultados ficam no passo 5 (`resultados.md`). Todas as contagens ficam em `reports/qualidade_dados.csv`.
 
 **Período de análise:** 2017-01 a 2025-12 (`config.PERIODO_ANALISE`). É a interseção entre o clima (2016-01 a 2026-11) e a BDGD usada (2017 a 2025; 2016 ficou de fora, ver `coleta_energia_bdgd.md`).
 
