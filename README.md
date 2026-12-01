@@ -18,7 +18,7 @@ Primeira vez aqui? Comece pelo guia [docs/visao_geral.md](docs/visao_geral.md), 
 | Felipe     | coleta de clima (API Open-Meteo) | `src/2_coletar_clima.py`                                   |
 | Vinícius   | pré-processamento e integração   | `src/3_preprocessar.py`, `src/4_integrar.py`, `notebooks/` |
 | Mariana    | resultados e slides              | `src/5_gerar_graficos.py`, `notebooks/resultados.ipynb`    |
-| Lucas      | validação e documentação         | —                                                          |
+| Lucas      | validação e documentação         | `src/6_validar_dados.py`, `reports/relatorio_validacao.md` |
 
 ## Fontes e métodos de coleta
 
@@ -61,6 +61,7 @@ Todos os CSVs usam `,` como separador e `.` como decimal, com codificação UTF-
 │   ├── 3_preprocessar.py    # passo 3: limpeza
 │   ├── 4_integrar.py        # passo 4: integração
 │   └── 5_gerar_graficos.py  # passo 5: gráficos de resultados
+│   └── 6_validar_dados.py   # passo 6: validação e auditoria de qualidade
 ├── data/
 │   ├── raw/bdgd/            # zips temporários e catálogo (fora do git)
 │   ├── raw/clima/           # clima diário por UF
@@ -95,6 +96,7 @@ Na raiz do repositório:
 .venv/bin/python src/3_preprocessar.py            # passo 3: limpeza
 .venv/bin/python src/4_integrar.py                # passo 4: integração
 .venv/bin/python src/5_gerar_graficos.py          # passo 5: gráficos de resultados
+.venv/bin/python src/6_validar_dados.py           # passo 6: validação e auditoria de qualidade
 ```
 
 ### Sobre o passo 1
@@ -143,6 +145,7 @@ O clima diário já está em `data/raw/clima/`, e o passo 2 só consulta a API p
 | `data/processed/energia_clima_cidade_mensal.csv`                      | **dataset final integrado**, ver [docs/dicionario_dados.md](docs/dicionario_dados.md)     |
 | `reports/qualidade_dados.csv`                                         | contagens de cada etapa de limpeza e integração                                           |
 | `reports/figuras/`                                                    | 12 figuras de resultados, geradas pelo passo 5 ([docs/resultados.md](docs/resultados.md)) |
+| `reports/relatorio_validacao.md` | relatório automático de auditoria de qualidade (passo 6, ver [docs/validacao_qualidade.md](docs/validacao_qualidade.md)) |
 
 As decisões de limpeza estão em [docs/preprocessamento_integracao.md](docs/preprocessamento_integracao.md), e os resultados em [docs/resultados.md](docs/resultados.md) e `notebooks/resultados.ipynb`.
 
