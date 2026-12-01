@@ -7,8 +7,10 @@ Esta etapa audita de forma independente o dataset final integrado (`data/process
 O script `src/6_validar_dados.py` usa apenas a biblioteca padrão do Python (`csv`, `re`, `pathlib`, `collections`), garantindo execução rápida e independente de bibliotecas externas:
 
 ```bash
-python src/6_validar_dados.py
+.venv/bin/python src/6_validar_dados.py
 ```
+
+Como não depende de bibliotecas externas, ele também roda com qualquer Python 3.10 ou mais novo, fora do ambiente virtual.
 
 A execução imprime o checklist de auditoria no terminal, retorna código de saída diferente de zero em caso de falha e gera o relatório detalhado em `reports/relatorio_validacao.md`.
 
@@ -32,6 +34,6 @@ Em vez de ocultar intervenções do pré-processamento, o dataset preserva flags
 - **Energia imputada (`energia_imputada`):** 22 registros (lacunas curtas de 1 a 2 meses preenchidas por interpolação linear).
 - **Outliers altos de energia (`energia_outlier_alto`):** 97 registros preservados e sinalizados (picos reais de consumo, como ondas de calor).
 - **Clima imputado (`clima_imputado`):** 0 registros (série meteorológica completa).
-- **Outliers climáticos (`clima_outlier`):** 248 registros preservados e sinalizados (anomalias térmicas em relação ao mesmo mês dos demais anos).
+- **Outliers climáticos (`clima_outlier`):** 248 registros preservados e sinalizados (anomalias térmicas em relação ao mesmo mês dos demais anos). O `reports/qualidade_dados.csv` conta 272 porque mede a base de clima tratada, com as 54 cidades: saem 3 de Planaltina, que não tem consumo, e 21 de meses sem consumo, removidos na integração.
 
 Os detalhes de cobertura por região e a inspeção dos maiores extremos de consumo e temperatura (*sanity check*) estão consolidados em [reports/relatorio_validacao.md](../reports/relatorio_validacao.md).

@@ -13,7 +13,7 @@ O projeto **constrói a base de dados** que permite responder a essa pergunta. O
 
 ## Visão geral
 
-São 5 passos, cada um num script da pasta `src/`:
+São 6 passos, cada um num script da pasta `src/`:
 
 ```text
  Passo 1 (Yago)            Passo 2 (Felipe)
@@ -35,6 +35,9 @@ São 5 passos, cada um num script da pasta `src/`:
         dataset final: 1 linha = 1 cidade em 1 mês
                    ▼
         Passo 5 (Mariana): gráficos e resultados
+                   ▼
+        Passo 6 (Lucas): validação
+        audita o dataset final (11 verificações)
 ```
 
 O arquivo `src/config.py` guarda o que é comum a todos os passos: a lista das **54 cidades**, as pastas e os períodos.
@@ -194,6 +197,19 @@ O que eles mostram:
 
 Detalhes: [resultados.md](resultados.md).
 
+## Passo 6: validação (auditoria da base final)
+
+Por último, o script `src/6_validar_dados.py` confere o dataset final de forma independente: ele usa só a biblioteca padrão do Python, sem reaproveitar o código dos outros passos. São 11 verificações em seis dimensões:
+
+- **validade:** as 25 colunas, o código IBGE com 7 dígitos e o mês no formato `AAAA-MM`;
+- **completude:** nenhuma célula vazia ou nulo mascarado;
+- **unicidade:** nenhuma chave (cidade, mês) repetida;
+- **precisão:** temperaturas, umidade e chuva dentro de limites físicos, e mínima ≤ média ≤ máxima;
+- **consistência:** as 53 cidades, sem Planaltina; consumo positivo; a soma das classes igual ao total; o consumo por UC recalculado;
+- **reconciliação:** as linhas e o kWh do dataset final batem com as bases tratadas do passo 3.
+
+O script também conta as marcações de imputação e de outliers que ficaram no dataset. A saída vai para o terminal e para `reports/relatorio_validacao.md`, e o script termina com erro se alguma verificação falhar. Detalhes: [validacao_qualidade.md](validacao_qualidade.md).
+
 ## Ética e reprodutibilidade
 
 - **Ética:** só dados públicos e abertos; nenhum dado pessoal (tudo somado por cidade); pausas entre os pedidos; o script se identifica para os servidores.
@@ -215,6 +231,7 @@ Detalhes: [resultados.md](resultados.md).
 | as colunas do resultado | [dicionario_dados.md](dicionario_dados.md) |
 | a limpeza e a integração funcionando | [notebooks/preprocessamento_integracao.ipynb](../notebooks/preprocessamento_integracao.ipynb) |
 | os resultados e o que cada gráfico mostra | [resultados.md](resultados.md) e [notebooks/resultados.ipynb](../notebooks/resultados.ipynb) |
+| a auditoria de qualidade da base final | [validacao_qualidade.md](validacao_qualidade.md) e [reports/relatorio_validacao.md](../reports/relatorio_validacao.md) |
 
 ## Limitações
 

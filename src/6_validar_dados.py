@@ -26,6 +26,7 @@ PATH_ENERGIA_INT = ROOT / "data" / "interim" / "energia_mensal_tratada.csv"
 PATH_CLIMA_INT = ROOT / "data" / "interim" / "clima_mensal_tratado.csv"
 PATH_RELATORIO = ROOT / "reports" / "relatorio_validacao.md"
 
+# fmt: off
 COLUNAS_ESPERADAS = [
     "cod_ibge", "cidade", "uf", "regiao", "capital",
     "ano_mes", "ano", "mes", "estacao",
@@ -37,6 +38,7 @@ COLUNAS_ESPERADAS = [
     "energia_imputada", "energia_outlier_alto",
     "clima_imputado", "clima_outlier",
 ]
+# fmt: on
 
 NULOS_MASCARADOS = {"", "na", "n/a", "nan", "null", "none", "?"}
 
@@ -228,15 +230,17 @@ def executar_validacao() -> int:
         regioes_kwh_uc[reg] += kwh_uc
         regioes_temp[reg] += t_med
 
-        registros_parseados.append({
-            "cidade": r["cidade"],
-            "uf": r["uf"],
-            "ano_mes": r["ano_mes"],
-            "temp_media_c": t_med,
-            "temp_max_c": t_max,
-            "kwh_residencial_por_uc": kwh_uc,
-            "energia_outlier_alto": r["energia_outlier_alto"],
-        })
+        registros_parseados.append(
+            {
+                "cidade": r["cidade"],
+                "uf": r["uf"],
+                "ano_mes": r["ano_mes"],
+                "temp_media_c": t_med,
+                "temp_max_c": t_max,
+                "kwh_residencial_por_uc": kwh_uc,
+                "energia_outlier_alto": r["energia_outlier_alto"],
+            }
+        )
 
     registrar(
         "Precisão",
@@ -308,9 +312,9 @@ def executar_validacao() -> int:
     top_consumo = sorted(
         registros_parseados, key=lambda x: x["kwh_residencial_por_uc"], reverse=True
     )[:5]
-    top_temp = sorted(
-        registros_parseados, key=lambda x: x["temp_max_c"], reverse=True
-    )[:5]
+    top_temp = sorted(registros_parseados, key=lambda x: x["temp_max_c"], reverse=True)[
+        :5
+    ]
 
     # Gerar relatório Markdown
     linhas_md = [
@@ -331,13 +335,15 @@ def executar_validacao() -> int:
     for dim, teste, status, det in resultados:
         linhas_md.append(f"| {dim} | {teste} | **{status}** | {det} |")
 
-    linhas_md.extend([
-        "",
-        "## Cobertura por Região",
-        "",
-        "| Região | Cidades | Registros (cidade-mês) | Consumo Residencial Médio (kWh/UC) | Temperatura Média (°C) |",
-        "| --- | --- | --- | --- | --- |",
-    ])
+    linhas_md.extend(
+        [
+            "",
+            "## Cobertura por Região",
+            "",
+            "| Região | Cidades | Registros (cidade-mês) | Consumo Residencial Médio (kWh/UC) | Temperatura Média (°C) |",
+            "| --- | --- | --- | --- | --- |",
+        ]
+    )
     for reg in sorted(regioes_cont.keys()):
         n = regioes_cont[reg]
         linhas_md.append(
@@ -345,28 +351,32 @@ def executar_validacao() -> int:
             f"{regioes_kwh_uc[reg] / n:.2f} | {regioes_temp[reg] / n:.2f} |"
         )
 
-    linhas_md.extend([
-        "",
-        "## Inspeção de Valores Extremos (Sanity Check)",
-        "",
-        "### Top 5 maiores consumos residenciais por UC (kWh/UC)",
-        "",
-        "| Cidade | UF | Mês | Temp. Média (°C) | kWh/UC | Outlier Alto? |",
-        "| --- | --- | --- | --- | --- | --- |",
-    ])
+    linhas_md.extend(
+        [
+            "",
+            "## Inspeção de Valores Extremos (Sanity Check)",
+            "",
+            "### Top 5 maiores consumos residenciais por UC (kWh/UC)",
+            "",
+            "| Cidade | UF | Mês | Temp. Média (°C) | kWh/UC | Outlier Alto? |",
+            "| --- | --- | --- | --- | --- | --- |",
+        ]
+    )
     for r in top_consumo:
         linhas_md.append(
             f"| {r['cidade']} | {r['uf']} | {r['ano_mes']} | "
             f"{r['temp_media_c']:.2f} | {r['kwh_residencial_por_uc']:.2f} | {r['energia_outlier_alto']} |"
         )
 
-    linhas_md.extend([
-        "",
-        "### Top 5 maiores temperaturas máximas mensais (°C)",
-        "",
-        "| Cidade | UF | Mês | Temp. Máx (°C) | Temp. Média (°C) | kWh/UC |",
-        "| --- | --- | --- | --- | --- | --- |",
-    ])
+    linhas_md.extend(
+        [
+            "",
+            "### Top 5 maiores temperaturas máximas mensais (°C)",
+            "",
+            "| Cidade | UF | Mês | Temp. Máx (°C) | Temp. Média (°C) | kWh/UC |",
+            "| --- | --- | --- | --- | --- | --- |",
+        ]
+    )
     for r in top_temp:
         linhas_md.append(
             f"| {r['cidade']} | {r['uf']} | {r['ano_mes']} | "

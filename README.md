@@ -60,7 +60,7 @@ Todos os CSVs usam `,` como separador e `.` como decimal, com codificação UTF-
 │   ├── 2_coletar_clima.py   # passo 2: clima
 │   ├── 3_preprocessar.py    # passo 3: limpeza
 │   ├── 4_integrar.py        # passo 4: integração
-│   └── 5_gerar_graficos.py  # passo 5: gráficos de resultados
+│   ├── 5_gerar_graficos.py  # passo 5: gráficos de resultados
 │   └── 6_validar_dados.py   # passo 6: validação e auditoria de qualidade
 ├── data/
 │   ├── raw/bdgd/            # zips temporários e catálogo (fora do git)
@@ -70,7 +70,7 @@ Todos os CSVs usam `,` como separador e `.` como decimal, com codificação UTF-
 ├── notebooks/
 │   ├── preprocessamento_integracao.ipynb   # demonstração dos passos 3–4
 │   └── resultados.ipynb                    # resultados: cada gráfico explicado
-├── reports/                 # relatório de qualidade e as 12 figuras de resultados
+├── reports/                 # relatórios de qualidade e de validação e as 12 figuras de resultados
 └── docs/                    # documentação de cada etapa e dicionário de dados
 ```
 
@@ -128,7 +128,7 @@ Para refazer só uma parte, combine `--ufs`, `--ano` e `--reprocessar`. Por exem
 .venv/bin/python src/1_coletar_bdgd.py --ufs SC --ano 2023 --reprocessar
 ```
 
-Depois de qualquer mudança nos dados de energia, gere de novo as etapas seguintes: `src/3_preprocessar.py`, `src/4_integrar.py`, `src/5_gerar_graficos.py` e os notebooks.
+Depois de qualquer mudança nos dados de energia, gere de novo as etapas seguintes: `src/3_preprocessar.py`, `src/4_integrar.py`, `src/5_gerar_graficos.py`, `src/6_validar_dados.py` e os notebooks.
 
 ### Sobre o passo 2
 
@@ -136,16 +136,16 @@ O clima diário já está em `data/raw/clima/`, e o passo 2 só consulta a API p
 
 ## Saídas
 
-| Arquivo                                                               | Conteúdo                                                                                  |
-| --------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| `data/interim/consumo_bdgd_cidades.csv`                               | energia por ano × cidade × tensão × subclasse, com os meses em colunas                    |
-| `data/interim/bdgd_arquivos_usados.csv`                               | versão, id e link de cada arquivo da BDGD usado (rastreabilidade)                         |
-| `data/interim/clima_mensal.csv`                                       | clima por cidade × mês (com `n_dias`)                                                     |
-| `data/interim/energia_mensal_tratada.csv`, `clima_mensal_tratado.csv` | bases limpas (passo 3)                                                                    |
-| `data/processed/energia_clima_cidade_mensal.csv`                      | **dataset final integrado**, ver [docs/dicionario_dados.md](docs/dicionario_dados.md)     |
-| `reports/qualidade_dados.csv`                                         | contagens de cada etapa de limpeza e integração                                           |
-| `reports/figuras/`                                                    | 12 figuras de resultados, geradas pelo passo 5 ([docs/resultados.md](docs/resultados.md)) |
-| `reports/relatorio_validacao.md` | relatório automático de auditoria de qualidade (passo 6, ver [docs/validacao_qualidade.md](docs/validacao_qualidade.md)) |
+| Arquivo                                                               | Conteúdo                                                                                                                  |
+| --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `data/interim/consumo_bdgd_cidades.csv`                               | energia por ano × cidade × tensão × subclasse, com os meses em colunas                                                    |
+| `data/interim/bdgd_arquivos_usados.csv`                               | versão, id e link de cada arquivo da BDGD usado (rastreabilidade)                                                         |
+| `data/interim/clima_mensal.csv`                                       | clima por cidade × mês (com `n_dias`)                                                                                     |
+| `data/interim/energia_mensal_tratada.csv`, `clima_mensal_tratado.csv` | bases limpas (passo 3)                                                                                                    |
+| `data/processed/energia_clima_cidade_mensal.csv`                      | **dataset final integrado**, ver [docs/dicionario_dados.md](docs/dicionario_dados.md)                                     |
+| `reports/qualidade_dados.csv`                                         | contagens de cada etapa de limpeza e integração                                                                           |
+| `reports/figuras/`                                                    | 12 figuras de resultados, geradas pelo passo 5 ([docs/resultados.md](docs/resultados.md))                                 |
+| `reports/relatorio_validacao.md`                                      | auditoria de qualidade do dataset final, gerada pelo passo 6 ([docs/validacao_qualidade.md](docs/validacao_qualidade.md)) |
 
 As decisões de limpeza estão em [docs/preprocessamento_integracao.md](docs/preprocessamento_integracao.md), e os resultados em [docs/resultados.md](docs/resultados.md) e `notebooks/resultados.ipynb`.
 
